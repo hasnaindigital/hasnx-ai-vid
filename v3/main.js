@@ -184,7 +184,15 @@ function makeMarket(promptText="market"){
   add(new THREE.BoxGeometry(4.05,.09,.1),"#f2eee6",-5.25,4.25,-6.75);
   add(new THREE.BoxGeometry(1.35,2.8,.16),kind==="office"?"#526b80":"#805a42",7.55,1.42,-6.88);
   add(new THREE.BoxGeometry(.08,.08,.12),"#d8bd79",7.05,1.45,-6.76);
-  if(kind==="office"){
+  if(/chair|sit|seat|interview|meeting|desk/.test(p)||kind==="office"){
+  // Reusable physical chairs with visible seats, backs and four legs, aligned to actor staging lanes.
+  for(const x of [-3.16,-1.58,0,1.58,3.16]){
+   add(new THREE.BoxGeometry(.92,.13,.88),"#805b43",x,.79,-.34);
+   add(new THREE.BoxGeometry(.88,1.02,.13),"#526b80",x,1.28,-.73);
+   for(const dx of [-.34,.34])for(const dz of [-.3,.3])add(new THREE.BoxGeometry(.075,.78,.075),"#454c53",x+dx,.39,-.34+dz);
+  }
+ }
+ if(kind==="office"){
    // Modern company reception, workstations, glass partitions and meeting-room details.
    add(new THREE.BoxGeometry(5.1,1.15,1.2),"#566d80",0,.68,-3.65);
    add(new THREE.BoxGeometry(5.25,.16,1.3),"#d7e0e7",0,1.3,-3.65);
@@ -487,7 +495,17 @@ function loop(){
  if(playing)directorUpdate(t);
  if(playing)actors.forEach((actor,i)=>{
   const p=actor.userData,phase=t*(p.style==="confident"?6.2:p.style==="curious"?7.8:p.style==="expressive"?8.4:5.6)+p.phase;
-  if(p.action==="walk"||p.action==="approach"||p.action==="run"||p.action==="jump"||p.action==="splash"||p.action==="fall"){
+  if(p.action==="sit"){
+   // Seated pose: keep the character planted at chair height and bend both legs forward.
+   actor.position.y=0;
+   actor.rotation.z=0;
+   p.legs[0].rotation.x=-1.18;
+   p.legs[1].rotation.x=-1.18;
+   p.arms[0].rotation.x=-.08;
+   p.arms[1].rotation.x=-.08;
+   p.arms[0].rotation.z=.08;
+   p.arms[1].rotation.z=-.08;
+  }else if(p.action==="walk"||p.action==="approach"||p.action==="run"||p.action==="jump"||p.action==="splash"||p.action==="fall"){
    const duration=p.action==="run"?1.3:p.action==="jump"?1.1:p.action==="fall"?1.6:2.6,progress=Math.min(1,(t-p.actionAt)/duration);
    actor.position.lerpVectors(p.start,p.target,progress);if(p.action==="jump")actor.position.y=Math.sin(progress*Math.PI)*1.25;if(p.action==="fall")actor.rotation.z=Math.sin(progress*Math.PI)*.65;
    actor.rotation.y=Math.atan2(p.target.x-p.start.x,p.target.z-p.start.z);
@@ -551,10 +569,11 @@ function updateEffects(t){
   attr.needsUpdate=true;points.material.opacity=Math.max(0,1-age/1.35);return true;
  });
 }
-function directAction(actor,action,targetX,targetZ){const p=actor.userData,now=clock.getElapsedTime();p.action=action;p.actionAt=now;p.start.copy(actor.position);p.target.set(targetX??actor.position.x,0,targetZ??actor.position.z);}
+function directAction(actor,action,targetX,targetZ){const p=actor.userData,now=clock.getElapsedTime();p.action=action;p.actionAt=now;p.start.copy(actor.position);p.target.set(targetX??actor.position.x,0,targetZ??actor.position.z);if(action!=="sit"){p.legs.forEach(l=>l.rotation.x=0);p.arms.forEach(a=>{a.rotation.x=0;a.rotation.z=0});if(p.head){p.head.rotation.set(0,0,0);}actor.rotation.z=0;}}
 function startDirector(){if(!actors.length)return;clock.start();directorStartedAt=clock.getElapsedTime();lastBeat=-1;directorOn=true;playing=true;window.speechSynthesis?.cancel();$("sceneaction").textContent="Auto Director is staging the story…";}
 function normalizeAction(value){
  const v=String(value||"").toLowerCase();
+ if(/sit|sitting|take a seat|settle into.*chair|on the chair/.test(v))return "sit";
  if(/splash|swim/.test(v))return "splash";
  if(/fall|trip|slip/.test(v))return "fall";
  if(/jump|leap/.test(v))return "jump";
