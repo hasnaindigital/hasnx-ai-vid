@@ -170,6 +170,8 @@ function directorUpdate(t){
  if(beat>=scenes.length){directorOn=false;$("sceneaction").textContent="Preview complete · press Play to watch again";return;}
  lastBeat=beat;
  const s=scenes[beat],line=String(s.text||s.description||""),lower=line.toLowerCase();
+ makeMarket(line+" "+(s.title||""));
+ camera.position.x=Math.sin(beat*.9)*.7;camera.position.y=3.5+(beat%2)*.18;camera.lookAt(0,1,0);
  $("scenetitle").textContent=s.title||("Scene "+(beat+1));
  const roleWords=["salesman","shopkeeper","teacher","doctor","guide","host","customer","visitor","friend","hero"];
  let speakerIndex=actors.findIndex(a=>roleWords.some(w=>(a.userData.role+" "+a.userData.name).toLowerCase().includes(w)&&lower.includes(w)));
