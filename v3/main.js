@@ -110,13 +110,13 @@ function makeActor(character,index){
   const stripe=groupMesh(new THREE.BoxGeometry(.025,.47,.018),accent);stripe.position.set(0,1.14,.306);
  }
  for(let n=0;n<3;n++){const button=groupMesh(new THREE.SphereGeometry(.022,10,8),accent);button.position.set(.055,1.32-n*.14,.319);}
- const arms=[],legs=[],armSpread=silhouette==="round"?.51:silhouette==="slim"?.39:.45;
+ const arms=[],legs=[],hands=[],armSpread=silhouette==="round"?.51:silhouette==="slim"?.39:.45;
  for(const x of [-armSpread,armSpread]){
   const pivot=new THREE.Group();pivot.position.set(x,1.38,0);root.add(pivot);
   const sleeve=groupMesh(new THREE.CapsuleGeometry(.135,.3,8,16),shirt,pivot);sleeve.position.y=-.15;sleeve.rotation.z=x<0?-.12:.12;
   const cuff=groupMesh(new THREE.TorusGeometry(.083,.018,8,18),accent,pivot);cuff.position.set(0,-.32,.01);cuff.rotation.x=Math.PI/2;
   const forearm=groupMesh(new THREE.CapsuleGeometry(.083,.25,8,14),skin,pivot);forearm.position.set(0,-.39,.015);
-  const hand=groupMesh(new THREE.SphereGeometry(.105,18,14),skin,pivot);hand.scale.set(.9,1,.72);hand.position.set(0,-.56,.035);
+  const hand=groupMesh(new THREE.SphereGeometry(.105,18,14),skin,pivot);hand.scale.set(.9,1,.72);hand.position.set(0,-.56,.035);hands.push(hand);
   for(let f=0;f<3;f++){const finger=groupMesh(new THREE.CapsuleGeometry(.022,.07,4,8),skin,pivot);finger.position.set((f-1)*.045,-.625,.07);finger.rotation.z=(f-1)*-.13;}
   arms.push(pivot);
  }
@@ -145,7 +145,11 @@ function makeActor(character,index){
   const secondBand=groupMesh(new THREE.TorusGeometry(.46,.034,12,48),material(look.bandColor||"#29242a"),headPivot);secondBand.position.set(0,.33,.015);
   for(const side of [-1,1]){const drape=groupMesh(new THREE.CapsuleGeometry(.105,.42,8,14),cloth,headPivot);drape.position.set(side*.31,-.13,-.025);}
  }
- root.userData={arms,legs,head:headPivot,phase:(hash%100)/100*6.28,name:character.name,role:character.role,personality,style:/brave|bold|confident/.test(personality)?"confident":/curious|clever|smart/.test(personality)?"curious":/funny|playful|energetic/.test(personality)?"expressive":/shy|quiet|gentle/.test(personality)?"shy":"friendly",action:"idle",start:new THREE.Vector3(),target:new THREE.Vector3(),actionAt:0};
+ const food=new THREE.Group();
+ const foodBase=new THREE.Mesh(new THREE.SphereGeometry(.105,18,14),material("#d79b4d"));foodBase.scale.set(1.15,.78,.9);food.add(foodBase);
+ const foodTop=new THREE.Mesh(new THREE.SphereGeometry(.072,14,10),material("#7ca64f"));foodTop.position.set(0,.065,.015);foodTop.scale.set(.9,.35,.8);food.add(foodTop);
+ food.position.set(0,-.68,.18);food.visible=false;arms[1].add(food);
+ root.userData={arms,legs,hands,food,head:headPivot,phase:(hash%100)/100*6.28,name:character.name,role:character.role,personality,style:/brave|bold|confident/.test(personality)?"confident":/curious|clever|smart/.test(personality)?"curious":/funny|playful|energetic/.test(personality)?"expressive":/shy|quiet|gentle/.test(personality)?"shy":"friendly",action:"idle",start:new THREE.Vector3(),target:new THREE.Vector3(),actionAt:0};
  return root;
 }
 let environmentGroup=null;
@@ -207,6 +211,21 @@ function makeMarket(promptText="market"){
    }
    add(new THREE.BoxGeometry(1.2,.08,.75),"#343d47",-.9,1.85,-3.3);
    add(new THREE.BoxGeometry(.08,.72,.08),"#a7b2ba",-.9,1.45,-3.3);
+   // Complete workstations with monitors, keyboards, desk lamps and task chairs.
+   for(const x of [-3.4,3.4]){
+    add(new THREE.BoxGeometry(.78,.52,.08),"#202a35",x,2.02,-.88);
+    add(new THREE.BoxGeometry(.68,.39,.025),"#79b4d0",x,2.03,-.82);
+    add(new THREE.BoxGeometry(.62,.045,.28),"#d7dce0",x,1.66,-.28);
+    add(new THREE.CylinderGeometry(.055,.055,.48,12),"#555e68",x,1.25,-.6);
+    add(new THREE.BoxGeometry(.62,.12,.62),"#364655",x,1.03,-.22);
+   }
+   if(/meeting|conference/.test(p)){
+    add(new THREE.BoxGeometry(5.2,.18,2.1),"#8c674d",0,1.12,-2.4);
+    for(const x of [-2.1,-.7,.7,2.1])for(const z of [-3.45,-1.35]){
+     add(new THREE.BoxGeometry(.78,.12,.72),"#40566b",x,.78,z);
+     add(new THREE.BoxGeometry(.72,.85,.12),"#526b80",x,1.18,z-.28);
+    }
+   }
   }else{
    // Apartment bedroom with a real bed, wardrobe, bedside lamp, rug and sofa.
    add(new THREE.BoxGeometry(3.8,.42,2.7),"#805a42",-2.5,.65,-2.7);
@@ -343,6 +362,18 @@ function makeMarket(promptText="market"){
   add(new THREE.BoxGeometry(2.8,.12,.18),"#f6ead6",-5,3.3,-5.18);
   add(new THREE.BoxGeometry(1.8,1.15,.5),"#c77956",4,.62,-2.6);
   add(new THREE.BoxGeometry(1.9,.16,.62),"#e2a27c",4,1.22,-2.6);
+ }
+ // Dining furniture and tableware appear whenever a home scene includes a meal.
+ if(kind==="home"&&/food|eat|dining|meal|breakfast|lunch|dinner|kitchen/.test(p)){
+  add(new THREE.BoxGeometry(3.5,.16,2.0),"#8a5b3d",0,1.05,-1.15);
+  for(const x of [-1.35,1.35])for(const z of [-1.8,-.5])add(new THREE.BoxGeometry(.12,.9,.12),"#62432f",x,.52,z);
+  for(const x of [-1.2,0,1.2]){
+   add(new THREE.CylinderGeometry(.32,.32,.035,24),"#f3eee4",x,1.16,-1.15);
+   add(new THREE.CylinderGeometry(.12,.12,.08,20),"#c66d48",x,1.22,-1.15);
+  }
+  add(new THREE.CylinderGeometry(.13,.13,.32,18),"#e7ecee",1.0,1.34,-.75);
+  add(new THREE.CylinderGeometry(.15,.15,.035,18),"#d9e3e8",1.0,1.51,-.75);
+  add(new THREE.BoxGeometry(.32,.04,.22),"#d9e3e8",-1.0,1.2,-.75);
  }
  if(kind==="school"){
   add(new THREE.BoxGeometry(3.8,1.1,.15),"#f8f0dc",0,3.8,-7.6);
@@ -495,7 +526,20 @@ function loop(){
  if(playing)directorUpdate(t);
  if(playing)actors.forEach((actor,i)=>{
   const p=actor.userData,phase=t*(p.style==="confident"?6.2:p.style==="curious"?7.8:p.style==="expressive"?8.4:5.6)+p.phase;
-  if(p.action==="sit"){
+  if(p.action==="eat"){
+   // Continuous hand-to-mouth eating cycle with visible food and chewing motion.
+   actor.position.y=0;actor.rotation.z=0;
+   const cycle=((t-p.actionAt)%2.35)/2.35;
+   const lift=Math.max(0,Math.sin(cycle*Math.PI*2));
+   p.food.visible=true;
+   p.arms[1].rotation.z=-.72-lift*.38;
+   p.arms[1].rotation.x=-.28-lift*.18;
+   p.arms[0].rotation.z=.22;
+   p.head.rotation.x=cycle>.28&&cycle<.72?Math.sin(t*12)*.035:.015;
+   p.head.rotation.y=Math.sin(t*2.2+p.phase)*.025;
+   p.legs.forEach(l=>l.rotation.x=0);
+  }else if(p.action==="sit"){
+   p.food.visible=false;
    // Seated pose: keep the character planted at chair height and bend both legs forward.
    actor.position.y=0;
    actor.rotation.z=0;
@@ -514,6 +558,7 @@ function loop(){
    p.legs[1].rotation.x=-Math.sin(phase)*.72*(progress<1?1:0);
    p.arms[0].rotation.x=-Math.sin(phase)*.4;p.arms[1].rotation.x=Math.sin(phase)*.4;
   }else{
+   p.food.visible=false;
    actor.position.y=Math.abs(Math.sin(t*2.2+p.phase))*.025;
    p.legs.forEach(l=>l.rotation.x*=.78);
    p.arms.forEach((a,j)=>{a.rotation.x*=.8;a.rotation.z*=.8});
@@ -574,6 +619,7 @@ function startDirector(){if(!actors.length)return;clock.start();directorStartedA
 function normalizeAction(value){
  const v=String(value||"").toLowerCase();
  if(/sit|sitting|take a seat|settle into.*chair|on the chair/.test(v))return "sit";
+ if(/eat|eating|bite|chew|dine|having food|snack|feed/.test(v))return "eat";
  if(/splash|swim/.test(v))return "splash";
  if(/fall|trip|slip/.test(v))return "fall";
  if(/jump|leap/.test(v))return "jump";
@@ -595,12 +641,17 @@ function positionFor(label,index,total){
  const x=map[String(label||"").toLowerCase()];
  return Number.isFinite(x)?x:(index-(total-1)/2)*1.5;
 }
+function sceneDuration(s){
+ const spoken=String(s.dialogue?.line||s.text||"").trim();
+ const words=spoken?spoken.split(/\\s+/).filter(Boolean).length:0;
+ return Math.max(Number(s.seconds)||5.5,Math.min(14,1.4+words/2.35));
+}
 function directorUpdate(t){
  if(!directorOn||!actors.length||!generatedScenes.length)return;
  const elapsed=t-directorStartedAt;
  let beat=0,acc=0;
  for(let i=0;i<generatedScenes.length;i++){
-  const duration=Number(generatedScenes[i].seconds)||5.5;
+  const duration=sceneDuration(generatedScenes[i]);
   if(elapsed<acc+duration){beat=i;break;}
   acc+=duration;
   if(i===generatedScenes.length-1)beat=generatedScenes.length;
