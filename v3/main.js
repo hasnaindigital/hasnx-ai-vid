@@ -2,9 +2,10 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
 const $=id=>document.getElementById(id);
 const canvas=$("view"),stage=canvas.parentElement;
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;
+let visualMode="3d";
 const scene=new THREE.Scene();scene.background=new THREE.Color("#a8c8ee");scene.fog=new THREE.Fog("#a8c8ee",24,62);
 const camera=new THREE.PerspectiveCamera(38,1,.1,100);camera.position.set(0,3.5,11);camera.lookAt(0,1,0);
 scene.add(new THREE.HemisphereLight(0xffffff,0x52617b,2.25));
@@ -20,7 +21,7 @@ const starter=[
 {name:"Visitor",role:"Customer",description:"Curious customer who listens, asks questions and reacts",color:"#e87979"}
 ];
 let cast=[...starter];
-function material(color){return new THREE.MeshStandardMaterial({color,roughness:.72})}
+function material(color){return visualMode==="2d"?new THREE.MeshToonMaterial({color}):new THREE.MeshStandardMaterial({color,roughness:.56,metalness:0})}
 function makeActor(character,index){
  const look=character.appearance||{},root=new THREE.Group();
  const identity=(String(character.name||"toon")+String(character.description||"")+String(character.personality||"")).toLowerCase();
@@ -84,7 +85,7 @@ function makeMarket(promptText="market"){
  else if(/restaurant|cafe|coffee|pizza|food|shop|market|store/.test(p)){kind="market";}
  else if(/house|home|family|living room|bedroom/.test(p)){kind="home";}
  scene.background=new THREE.Color(sky);scene.fog=new THREE.Fog(sky,18,48);floor.material.color.set(grass);
- const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.8});
+ const mat=c=>visualMode==="2d"?new THREE.MeshToonMaterial({color:c}):new THREE.MeshStandardMaterial({color:c,roughness:.68,metalness:0});
  const add=(geo,color,x,y,z,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(geo,mat(color));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;environmentGroup.add(m);return m;};
  add(new THREE.BoxGeometry(30,.12,14),kind==="beach"?"#d9c18a":"#b7a98d",0,-.14,-5);
  // A row of varied buildings creates a world instead of a single prop.
@@ -399,6 +400,19 @@ $("plan").onclick=()=>{$("scenetitle").textContent="Market friends";$("sceneacti
 renderCast();renderBoard();
 
 const STORY_API="https://hasnx-ai-vid-api.whitemoon482.workers.dev/api/story";
+function resolveVisualMode(prompt,choice){
+ const p=String(prompt||"").toLowerCase(),c=String(choice||"").toLowerCase();
+ if(c.startsWith("2d"))return "2d";
+ if(c.startsWith("3d"))return "3d";
+ if(/\b(2d|2-d|two dimensional|2 dimensional|stick ?man|comic style|flat cartoon)\b/.test(p))return "2d";
+ if(/\b(3d|3-d|three dimensional|3 dimensional|animated film)\b/.test(p))return "3d";
+ return "3d";
+}
+function applyVisualMode(mode){
+ visualMode=mode;
+ const badge=document.querySelector(".stagepanel .pill");
+ if(badge)badge.textContent=mode.toUpperCase()+" VISUAL MODE";
+}
 let generatedScenes=[];
 function loadVoices(){
  const select=$("voiceSelect");if(!select)return;
@@ -432,10 +446,11 @@ $("plan").onclick=async()=>{
  const prompt=$("prompt").value.trim();if(!prompt){$("planstatus").textContent="Please describe your cartoon idea first.";return}
  $("plan").disabled=true;$("plan").textContent="Creating story…";$("planstatus").textContent="Connecting to Hasnx AI story director…";
  try{
-  const response=await fetch(STORY_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt,language:$("language").value,sceneCount:Number($("sceneCount").value)||4,style:$("style").value})});
+  const response=await fetch(STORY_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt,language:$("language").value,sceneCount:Number($("sceneCount").value)||4,style:resolveVisualMode(prompt,$("style").value)==="2d"?"2D comic cartoon":"3D detailed cartoon"})});
   const data=await response.json();if(!response.ok)throw new Error(data.error||"Story service unavailable");
   if(!data.story||!Array.isArray(data.characters)||data.characters.length<2||!Array.isArray(data.scenes)||data.scenes.length<6)throw new Error("The story director returned an incomplete film plan. Please generate again.");
   generatedScenes=data.scenes;
+  applyVisualMode(resolveVisualMode(prompt,$("style").value));
   if(Array.isArray(data.characters)&&data.characters.length){cast=data.characters.map(c=>({...c,description:c.personality,color:c.appearance?.outfitColor}));renderCast();}
   makeMarket(prompt);
   $("narrationText").value=data.story;
