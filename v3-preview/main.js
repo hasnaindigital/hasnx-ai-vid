@@ -54,9 +54,14 @@ function makeActor(character,index){
  const collar=groupMesh(new THREE.TorusGeometry(.145,.035,10,28),accent);collar.position.set(0,1.47,.015);collar.rotation.x=Math.PI/2;
  // Head and cheeks use a soft sculpted silhouette with a slightly tapered jaw.
  const headPivot=new THREE.Group();headPivot.position.y=1.82;root.add(headPivot);
- const head=groupMesh(new THREE.SphereGeometry(.42,40,32),skin,headPivot);
- head.scale.set(silhouette==="round"?1.08:silhouette==="tall"?.91:1,.99,.86);
- const jaw=groupMesh(new THREE.SphereGeometry(.31,28,20),skin,headPivot);jaw.scale.set(.91,.68,.78);jaw.position.set(0,-.19,.075);
+ const headShape=String(look.headShape||"soft oval").toLowerCase();
+ const head=groupMesh(new THREE.SphereGeometry(.42,48,36),skin,headPivot);
+ const headWidth=headShape.includes("square")?1.06:headShape.includes("heart")?.96:silhouette==="round"?1.08:1;
+ const headHeight=headShape.includes("round")?.94:silhouette==="tall"?1.06:1;
+ head.scale.set(headWidth,headHeight,.88);
+ const jaw=groupMesh(new THREE.SphereGeometry(.31,32,24),skin,headPivot);
+ jaw.scale.set(headShape.includes("square")?1.02:headShape.includes("heart")?.82:.91,headShape.includes("round")?.72:.68,.8);
+ jaw.position.set(0,-.19,.075);
  for(const x of [-1,1]){
   const ear=groupMesh(new THREE.SphereGeometry(.105,20,16),skin,headPivot);ear.scale.set(.68,1,.58);ear.position.set(x*.405,-.015,0);
   const inner=groupMesh(new THREE.SphereGeometry(.052,16,12),material("#b97870"),headPivot);inner.scale.set(.55,1,.35);inner.position.set(x*.432,-.01,.035);
