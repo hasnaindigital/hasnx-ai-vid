@@ -174,7 +174,7 @@ function directorUpdate(t){
  camera.position.x=Math.sin(beat*.9)*.7;camera.position.y=3.5+(beat%2)*.18;camera.lookAt(0,1,0);
  $("scenetitle").textContent=s.title||("Scene "+(beat+1));
  const roleWords=["salesman","shopkeeper","teacher","doctor","guide","host","customer","visitor","friend","hero"];
- let speakerIndex=actors.findIndex(a=>roleWords.some(w=>(a.userData.role+" "+a.userData.name).toLowerCase().includes(w)&&lower.includes(w)));
+ let speakerIndex=actors.findIndex(a=>{const role=(a.userData.role+" "+a.userData.name).toLowerCase();if(lower.includes(a.userData.name.toLowerCase()))return true;if(/sales|shop|vendor|seller/.test(role)&&/salesman|shopkeeper|vendor|seller|shop/.test(lower))return true;if(/customer|visitor|guest/.test(role)&&/customer|visitor|guest|buyer/.test(lower))return true;if(/teacher|student/.test(role)&&/teacher|student|class/.test(lower))return true;return roleWords.some(w=>role.includes(w)&&lower.includes(w));});
  if(speakerIndex<0)speakerIndex=beat%actors.length;
  const action=/run|chase|rush/.test(lower)?"run":/walk|enter|arrive|approach|leave/.test(lower)?"walk":/wave|welcome|greet|hello/.test(lower)?"wave":/laugh|joke|funny|giggle/.test(lower)?"laugh":/point|show|present/.test(lower)?"point":/think|wonder|confus|question|curious/.test(lower)?"think":/explain|teach|describe|tell|answer|say|speak|ask/.test(lower)?"talk":/celebrate|cheer|win|excited/.test(lower)?"cheer":"react";
  actors.forEach((actor,i)=>{
