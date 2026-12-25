@@ -53,14 +53,14 @@ function makeActor(character,index){
  const neck=groupMesh(new THREE.CylinderGeometry(.105,.13,.19,20),skin);neck.position.y=1.53;
  const collar=groupMesh(new THREE.TorusGeometry(.145,.035,10,28),accent);collar.position.set(0,1.47,.015);collar.rotation.x=Math.PI/2;
  // Head and cheeks use a soft sculpted silhouette with a slightly tapered jaw.
- const headPivot=new THREE.Group();headPivot.position.y=1.82;root.add(headPivot);
+ const headPivot=new THREE.Group();headPivot.position.y=1.94;root.add(headPivot);
  const headShape=String(look.headShape||"soft oval").toLowerCase();
- const head=groupMesh(new THREE.SphereGeometry(.42,48,36),skin,headPivot);
+ const head=groupMesh(new THREE.SphereGeometry(.51,64,48),skin,headPivot);
  const headWidth=headShape.includes("square")?1.06:headShape.includes("heart")?.96:silhouette==="round"?1.08:1;
  const headHeight=headShape.includes("round")?.94:silhouette==="tall"?1.06:1;
- head.scale.set(headWidth,headHeight,.88);
- const jaw=groupMesh(new THREE.SphereGeometry(.31,32,24),skin,headPivot);
- jaw.scale.set(headShape.includes("square")?1.02:headShape.includes("heart")?.82:.91,headShape.includes("round")?.72:.68,.8);
+ head.scale.set(headWidth*1.04,headHeight*1.02,.91);
+ const jaw=groupMesh(new THREE.SphereGeometry(.34,40,28),skin,headPivot);
+ jaw.scale.set(headShape.includes("square")?1.05:headShape.includes("heart")?.84:.94,headShape.includes("round")?.76:.72,.86);
  jaw.position.set(0,-.19,.075);
  for(const x of [-1,1]){
   const ear=groupMesh(new THREE.SphereGeometry(.105,20,16),skin,headPivot);ear.scale.set(.68,1,.58);ear.position.set(x*.405,-.015,0);
@@ -70,14 +70,14 @@ function makeActor(character,index){
  // Large layered eyes, pupils and catchlights give the face a feature-animation expression.
  const eyeScale=look.eyeShape==="round"?1.12:1;
  for(const x of [-.155,.155]){
-  const socket=groupMesh(new THREE.SphereGeometry(.125,24,20),dark,headPivot);socket.scale.set(1.02,1.12,.36);socket.position.set(x,.075,.337);
-  const white=groupMesh(new THREE.SphereGeometry(.105,28,22),eyeWhite,headPivot);white.scale.set(1,1.13*eyeScale,.52);white.position.set(x,.078,.36);
-  const iris=groupMesh(new THREE.SphereGeometry(.061,24,18),irisMat,headPivot);iris.position.set(x+.008,.07,.412);
-  const pupil=groupMesh(new THREE.SphereGeometry(.035,20,16),dark,headPivot);pupil.position.set(x+.009,.07,.445);
+  const socket=groupMesh(new THREE.SphereGeometry(.15,32,24),dark,headPivot);socket.scale.set(1.02,1.12,.36);socket.position.set(x,.075,.337);
+  const white=groupMesh(new THREE.SphereGeometry(.132,36,28),eyeWhite,headPivot);white.scale.set(1,1.13*eyeScale,.52);white.position.set(x,.078,.36);
+  const iris=groupMesh(new THREE.SphereGeometry(.078,32,24),irisMat,headPivot);iris.position.set(x+.008,.07,.412);
+  const pupil=groupMesh(new THREE.SphereGeometry(.046,24,18),dark,headPivot);pupil.position.set(x+.009,.07,.445);
   const shine=groupMesh(new THREE.SphereGeometry(.018,12,10),eyeWhite,headPivot);shine.position.set(x-.012,.098,.469);
   const brow=groupMesh(new THREE.SphereGeometry(.105,20,12),hairMat,headPivot);brow.scale.set(1,.22,.18);brow.position.set(x,.225,.337);brow.rotation.z=x<0?.12:-.12;
  }
- const nose=groupMesh(new THREE.SphereGeometry(.065,20,16),skin,headPivot);nose.scale.set(.82,.72,.9);nose.position.set(0,-.035,.405);
+ const nose=groupMesh(new THREE.SphereGeometry(.085,28,20),skin,headPivot);nose.scale.set(.82,.72,.9);nose.position.set(0,-.045,.445);
  const muzzle=groupMesh(new THREE.SphereGeometry(.12,20,14),skin,headPivot);muzzle.scale.set(1,.55,.32);muzzle.position.set(0,-.19,.34);
  const mouth=groupMesh(new THREE.SphereGeometry(.073,20,12),material("#713f3c"),headPivot);mouth.scale.set(1,.24,.18);mouth.position.set(0,-.235,.416);
  const lowerLip=groupMesh(new THREE.SphereGeometry(.055,16,12),material("#c97870"),headPivot);lowerLip.scale.set(1,.28,.16);lowerLip.position.set(0,-.258,.423);
@@ -97,7 +97,7 @@ function makeActor(character,index){
  }
  const beardStyle=String(look.beard||(/beard|bearded/.test(identity)?"short":"none")).toLowerCase();
  if(!/none|clean-shaven/.test(beardStyle)){
-  const beard=groupMesh(new THREE.SphereGeometry(.25,24,18),hairMat,headPivot);beard.scale.set(.94,.48,.5);beard.position.set(0,-.29,.22);
+  const beard=groupMesh(new THREE.SphereGeometry(.29,32,24),hairMat,headPivot);beard.scale.set(1.02,.62,.62);beard.position.set(0,-.28,.245);
   const moustache=groupMesh(new THREE.SphereGeometry(.105,18,14),hairMat,headPivot);moustache.scale.set(1.7,.48,.48);moustache.position.set(0,-.155,.405);
  }
  // Costume layers, seams, buttons and sleeves.
@@ -141,7 +141,8 @@ function makeActor(character,index){
  const headwear=String(look.headwear||"").toLowerCase();
  if(/turban|keffiyeh|headscarf|ghutra/.test(headwear)){
   const cloth=material(look.headwearColor||"#f3eee3");const wrap=groupMesh(new THREE.SphereGeometry(.46,32,22,0,Math.PI*2,0,Math.PI*.72),cloth,headPivot);wrap.position.set(0,.12,-.025);
-  const band=groupMesh(new THREE.TorusGeometry(.39,.035,10,36),material(look.bandColor||"#29242a"),headPivot);band.position.set(0,.22,.015);
+  const band=groupMesh(new THREE.TorusGeometry(.46,.038,12,48),material(look.bandColor||"#29242a"),headPivot);band.position.set(0,.25,.015);
+  const secondBand=groupMesh(new THREE.TorusGeometry(.46,.034,12,48),material(look.bandColor||"#29242a"),headPivot);secondBand.position.set(0,.33,.015);
   for(const side of [-1,1]){const drape=groupMesh(new THREE.CapsuleGeometry(.105,.42,8,14),cloth,headPivot);drape.position.set(side*.31,-.13,-.025);}
  }
  root.userData={arms,legs,head:headPivot,phase:(hash%100)/100*6.28,name:character.name,role:character.role,personality,style:/brave|bold|confident/.test(personality)?"confident":/curious|clever|smart/.test(personality)?"curious":/funny|playful|energetic/.test(personality)?"expressive":/shy|quiet|gentle/.test(personality)?"shy":"friendly",action:"idle",start:new THREE.Vector3(),target:new THREE.Vector3(),actionAt:0};
