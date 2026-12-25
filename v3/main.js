@@ -158,7 +158,8 @@ function makeMarket(promptText="market"){
  else if(/school|classroom|teacher|student/.test(p)){kind="school";sky="#b9d3ef";wall="#e7e2d3";}
  else if(/space|planet|rocket|moon/.test(p)){kind="space";sky="#101936";grass="#30334f";}
  else if(/forest|jungle|camp|woods|waterfall|river|lake|garden/.test(p)){kind="forest";sky="#a4c99c";grass="#477d50";}
- else if(/kitchen|bedroom|living room|inside|interior|home|house/.test(p)){kind="home";sky="#b9c6d8";wall="#f1dfc2";}
+ else if(/company|office|job interview|interview|reception|corporate|workplace|meeting room/.test(p)){kind="office";sky="#dce5ed";wall="#d9e0e6";}
+ else if(/apartment|bedroom|living room|kitchen|inside|interior|home|house/.test(p)){kind="home";sky="#dce6ed";wall="#f1dfc2";}
  else if(/street|city|rooftop|downtown|road/.test(p)){kind="town";sky="#a8c8ee";wall="#d8dce6";roof="#53627c";}
  else if(/castle|kingdom|princess|dragon/.test(p)){kind="castle";sky="#aebde5";wall="#d9d0c2";roof="#77718f";}
  else if(/restaurant|cafe|coffee|pizza|food|shop|market|store/.test(p)){kind="market";}
@@ -166,6 +167,57 @@ function makeMarket(promptText="market"){
  scene.background=new THREE.Color(sky);scene.fog=new THREE.Fog(sky,18,48);floor.material.color.set(grass);
  const mat=c=>texturedMaterial(c,kind==="space"?.62:.88);
  const add=(geo,color,x,y,z,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(geo,mat(color));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;environmentGroup.add(m);return m;};
+ // Dedicated indoor sets: keep apartments and company interiors separate from outdoor scenery.
+ if(kind==="home"||kind==="office"){
+  scene.background=new THREE.Color(kind==="office"?"#cbd8e4":"#d8dce3");
+  scene.fog=new THREE.Fog(scene.background,30,70);
+  floor.material.color.set(kind==="office"?"#777f89":"#9a7659");
+  add(new THREE.BoxGeometry(18,.18,15),kind==="office"?"#777f89":"#9a7659",0,-.12,-1);
+  add(new THREE.BoxGeometry(18,8,.22),kind==="office"?"#d7e0e7":"#f0dfc8",0,3.9,-7.1);
+  add(new THREE.BoxGeometry(.22,8,15),kind==="office"?"#c5d1db":"#e7d4ba",-8.9,3.9,-.1);
+  add(new THREE.BoxGeometry(.22,8,15),kind==="office"?"#c5d1db":"#e7d4ba",8.9,3.9,-.1);
+  add(new THREE.BoxGeometry(18,.22,15),kind==="office"?"#d5dce3":"#eadbc5",0,7.95,-.1);
+  add(new THREE.BoxGeometry(18,.22,.22),kind==="office"?"#aab7c3":"#b99877",0,.08,-6.92);
+  add(new THREE.BoxGeometry(4.2,2.65,.12),"#5b7182",-5.25,4.25,-6.94);
+  add(new THREE.BoxGeometry(3.92,2.38,.05),kind==="office"?"#9fc8df":"#91c5df",-5.25,4.25,-6.84);
+  add(new THREE.BoxGeometry(.09,2.5,.1),"#f2eee6",-5.25,4.25,-6.75);
+  add(new THREE.BoxGeometry(4.05,.09,.1),"#f2eee6",-5.25,4.25,-6.75);
+  add(new THREE.BoxGeometry(1.35,2.8,.16),kind==="office"?"#526b80":"#805a42",7.55,1.42,-6.88);
+  add(new THREE.BoxGeometry(.08,.08,.12),"#d8bd79",7.05,1.45,-6.76);
+  if(kind==="office"){
+   // Modern company reception, workstations, glass partitions and meeting-room details.
+   add(new THREE.BoxGeometry(5.1,1.15,1.2),"#566d80",0,.68,-3.65);
+   add(new THREE.BoxGeometry(5.25,.16,1.3),"#d7e0e7",0,1.3,-3.65);
+   add(new THREE.BoxGeometry(3.2,.72,.08),"#f5f7f8",0,4.9,-6.94);
+   add(new THREE.BoxGeometry(2.85,.12,.1),"#4b718c",0,4.62,-6.82);
+   for(const x of [-5.9,5.9]){add(new THREE.BoxGeometry(2.4,2.6,.12),"#8fb5c9",x,2.8,-4.9);add(new THREE.BoxGeometry(.09,2.75,.15),"#e5edf1",x,2.8,-4.78);}
+   for(const x of [-3.4,3.4]){
+    add(new THREE.BoxGeometry(2.3,.16,1.1),"#9a7659",x,1.55,-.6);
+    add(new THREE.BoxGeometry(2.15,.72,.1),"#526b80",x,1.15,-.1);
+    add(new THREE.BoxGeometry(.78,.06,.52),"#303a45",x,1.7,-.55);
+    add(new THREE.BoxGeometry(.12,.7,.12),"#454e57",x,1.05,.05);
+   }
+   add(new THREE.BoxGeometry(1.2,.08,.75),"#343d47",-.9,1.85,-3.3);
+   add(new THREE.BoxGeometry(.08,.72,.08),"#a7b2ba",-.9,1.45,-3.3);
+  }else{
+   // Apartment bedroom with a real bed, wardrobe, bedside lamp, rug and sofa.
+   add(new THREE.BoxGeometry(3.8,.42,2.7),"#805a42",-2.5,.65,-2.7);
+   add(new THREE.BoxGeometry(3.65,.28,2.5),"#f2eee6",-2.5,.98,-2.7);
+   add(new THREE.BoxGeometry(1.15,.2,.78),"#d9e3e8",-3.35,1.2,-3.25);
+   add(new THREE.BoxGeometry(1.15,.2,.78),"#d9e3e8",-1.65,1.2,-3.25);
+   add(new THREE.BoxGeometry(3.75,.14,1.0),"#6f8da5",-2.5,1.18,-1.95);
+   add(new THREE.BoxGeometry(1.25,3.3,1.25),"#8a6046",5.4,1.7,-4.9);
+   add(new THREE.BoxGeometry(1.12,3.05,.08),"#c89d76",5.4,1.7,-4.2);
+   add(new THREE.BoxGeometry(1.2,.12,.9),"#805a42",2.6,.72,-2.7);
+   add(new THREE.CylinderGeometry(.055,.08,1.15,12),"#80684f",2.6,1.32,-2.7);
+   add(new THREE.SphereGeometry(.22,16,12),"#ffe6a8",2.6,1.98,-2.7);
+   add(new THREE.BoxGeometry(3.2,.08,2.3),"#b87962",2.0,.08,1.8);
+   add(new THREE.BoxGeometry(2.6,.65,1.0),"#b87962",3.8,.55,.4);
+   add(new THREE.BoxGeometry(2.5,.16,1.0),"#e6c6a9",3.8,.96,.4);
+   for(const x of [-6.8,6.8]){add(new THREE.BoxGeometry(.12,2.8,.12),"#8b684d",x,1.4,-6.8);}
+  }
+  return;
+ }
  add(new THREE.BoxGeometry(30,.12,14),kind==="beach"?"#d9c18a":"#b7a98d",0,-.14,-5);
  // A row of varied buildings creates a world instead of a single prop.
  for(let i=0;i<5;i++){const x=-9+i*4.5,h=2.3+(i%3)*.65;add(new THREE.BoxGeometry(3.3,h,.5),wall,x,h/2,-8);const r=add(new THREE.ConeGeometry(2.45,.85,4),roof,x,h+.4,-8);r.rotation.y=Math.PI/4;for(const wx of [-.8,.8])add(new THREE.BoxGeometry(.48,.55,.08),"#80b9d3",x+wx,1.25,-7.7);}
