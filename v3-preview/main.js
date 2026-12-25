@@ -11,7 +11,7 @@ scene.add(new THREE.HemisphereLight(0xffffff,0x52617b,2));
 const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-4,8,5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({color:"#6eaa79"}));floor.rotation.x=-Math.PI/2;floor.position.y=-.05;scene.add(floor);
 const group=new THREE.Group();scene.add(group);
-let actors=[],playing=true,clock=new THREE.Clock(),objectUrls=[];
+let actors=[],playing=true,clock=new THREE.Clock(),objectUrls=[],effectObjects=[];
 const starter=[
 {name:"Ayaan",role:"Main hero",description:"Cheerful young hero",color:"#f5a623"},
 {name:"Zara",role:"Friend",description:"Curious and clever friend",color:"#38bdf8"},
@@ -21,34 +21,33 @@ const starter=[
 let cast=[...starter];
 function material(color){return new THREE.MeshStandardMaterial({color,roughness:.72})}
 function makeActor(character,index){
- const root=new THREE.Group(),shirt=material(character.color||"#8b79ff"),skin=material("#d9a17e"),pants=material(index%2?"#253957":"#34445f"),hairMat=material(index%2?"#241b18":"#34251f");
- const profiles=[{scale:1,skin:"#d9a17e",pants:"#34445f",hair:"#34251f",style:"confident"},{scale:1,skin:"#e8b894",pants:"#263d56",hair:"#241b18",style:"curious"},{scale:1,skin:"#b97855",pants:"#3b344d",hair:"#211b20",style:"expressive"},{scale:1,skin:"#c98d6b",pants:"#314a3f",hair:"#493024",style:"shy"}];const profile=profiles[index%profiles.length];skin.color.set(profile.skin);pants.color.set(profile.pants);hairMat.color.set(profile.hair);root.scale.setScalar(1);
- const torso=new THREE.Mesh(new THREE.CapsuleGeometry(index===2?.35:.31,index===2?.58:.52,7,14),shirt);torso.position.y=1.12;root.add(torso);
- const neck=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,.16,12),skin);neck.position.y=1.48;root.add(neck);
- const headPivot=new THREE.Group();headPivot.position.y=1.66;root.add(headPivot);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.32,24,20),skin);head.scale.set(1,1.08,.92);headPivot.add(head);
- const hair=new THREE.Mesh(new THREE.SphereGeometry(.335,20,16,0,Math.PI*2,0,index===1?Math.PI*.85:Math.PI*.62),hairMat);hair.position.y=.1;headPivot.add(hair);
- if(index===1){for(const [x,y,z] of [[-.2,.22,.03],[0,.27,.02],[.2,.22,.03]]){const curl=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),hairMat);curl.position.set(x,y,z);headPivot.add(curl)}const glassesMat=material("#27364b");for(const x of [-.115,.115]){const rim=new THREE.Mesh(new THREE.TorusGeometry(.075,.012,6,18),glassesMat);rim.position.set(x,.015,.29);headPivot.add(rim)}const bridge=new THREE.Mesh(new THREE.BoxGeometry(.07,.012,.012),glassesMat);bridge.position.set(0,.015,.3);headPivot.add(bridge)}
- if(index===2){const cap=new THREE.Mesh(new THREE.SphereGeometry(.35,18,12,0,Math.PI*2,0,Math.PI*.38),material("#493b76"));cap.position.y=.19;headPivot.add(cap);const brim=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.035,20),material("#493b76"));brim.position.set(0,.15,.12);headPivot.add(brim)}
- if(index===3){const tuft=new THREE.Mesh(new THREE.ConeGeometry(.12,.28,8),hairMat);tuft.position.set(.12,.36,0);tuft.rotation.z=-.35;headPivot.add(tuft)}
- const ears=[];for(const x of [-.31,.31]){const ear=new THREE.Mesh(new THREE.SphereGeometry(.075,12,10),skin);ear.position.set(x,-.02,0);headPivot.add(ear);ears.push(ear)}
- for(const x of [-.115,.115]){const eyeWhite=new THREE.Mesh(new THREE.SphereGeometry(.055,12,10),material("#fffaf0"));eyeWhite.position.set(x,.015,.285);headPivot.add(eyeWhite);const pupil=new THREE.Mesh(new THREE.SphereGeometry(.026,10,8),material("#182337"));pupil.position.set(x,.012,.331);headPivot.add(pupil)}
- const nose=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),skin);nose.position.set(0,-.055,.31);headPivot.add(nose);
- const smile=new THREE.Mesh(new THREE.TorusGeometry(.07,.012,6,18,Math.PI),material("#713f3c"));smile.position.set(0,-.14,.285);smile.rotation.z=Math.PI;headPivot.add(smile);
-
- // Extra silhouette details: jacket front, collar, belt and expressive brows.
- const jacketEdge=material("#ffffff");
- for(const side of [-1,1]){
-  const lapel=new THREE.Mesh(new THREE.BoxGeometry(.09,.42,.055),jacketEdge);
-  lapel.position.set(side*.12,1.22,.29);lapel.rotation.z=side*.22;root.add(lapel);
- }
- const belt=new THREE.Mesh(new THREE.CylinderGeometry(.205,.205,.07,24),material("#252b3a"));
- belt.position.y=.82;root.add(belt);
-
+ const look=character.appearance||{},root=new THREE.Group();
+ const skin=material(look.skinTone||["#d9a17e","#e8b894","#b97855","#c98d6b"][index%4]);
+ const shirt=material(look.outfitColor||character.color||["#f5a623","#38bdf8","#a78bfa","#e87979"][index%4]);
+ const pants=material(["#34445f","#263d56","#3b344d","#314a3f"][index%4]);
+ const hairMat=material(look.hairColor||"#34251f");
+ const hairStyle=String(look.hair||"short").toLowerCase();
+ const personality=String(character.personality||"friendly").toLowerCase();
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.56,8,18),shirt);torso.position.y=1.12;root.add(torso);
+ const neck=new THREE.Mesh(new THREE.CylinderGeometry(.095,.12,.16,16),skin);neck.position.y=1.48;root.add(neck);
+ const headPivot=new THREE.Group();headPivot.position.y=1.68;root.add(headPivot);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.36,32,24),skin);head.scale.set(1,1.08,.94);headPivot.add(head);
+ const hairCap=new THREE.Mesh(new THREE.SphereGeometry(.375,24,18,0,Math.PI*2,0,hairStyle==="bald"?.12:Math.PI*.66),hairMat);hairCap.position.y=.12;headPivot.add(hairCap);
+ if(hairStyle==="curly"||hairStyle==="spiky"){for(let n=0;n<5;n++){const a=n*Math.PI*2/5,x=Math.cos(a)*.23,z=Math.sin(a)*.12;const tuft=new THREE.Mesh(hairStyle==="spiky"?new THREE.ConeGeometry(.105,.28,8):new THREE.SphereGeometry(.14,12,10),hairMat);tuft.position.set(x,.28,z);if(hairStyle==="spiky")tuft.rotation.z=-Math.cos(a)*.45;headPivot.add(tuft);}}
+ else if(hairStyle==="long"){for(const side of [-1,1]){const lock=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.38,5,10),hairMat);lock.position.set(side*.29,-.13,-.02);headPivot.add(lock);}}
+ else if(hairStyle==="bun"){const bun=new THREE.Mesh(new THREE.SphereGeometry(.17,16,12),hairMat);bun.position.set(0,.38,-.15);headPivot.add(bun);}
+ for(const x of [-.125,.125]){const white=new THREE.Mesh(new THREE.SphereGeometry(.075,16,12),material("#fffaf0"));white.position.set(x,.025,.323);headPivot.add(white);const pupil=new THREE.Mesh(new THREE.SphereGeometry(.036,12,10),material("#182337"));pupil.position.set(x,.02,.38);headPivot.add(pupil);}
+ const nose=new THREE.Mesh(new THREE.SphereGeometry(.05,12,10),skin);nose.position.set(0,-.07,.34);headPivot.add(nose);
+ const smile=new THREE.Mesh(new THREE.TorusGeometry(.085,.014,8,20,Math.PI),material("#713f3c"));smile.position.set(0,-.16,.315);smile.rotation.z=Math.PI;headPivot.add(smile);
+ const brows=material(look.hairColor||"#34251f");for(const x of [-.13,.13]){const brow=new THREE.Mesh(new THREE.BoxGeometry(.105,.025,.025),brows);brow.position.set(x,.145,.34);headPivot.add(brow);}
  const arms=[],legs=[];
- for(const x of [-.39,.39]){const pivot=new THREE.Group();pivot.position.set(x,1.34,0);root.add(pivot);const sleeve=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.3,5,10),shirt);sleeve.position.y=-.13;pivot.add(sleeve);const forearm=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.25,5,10),skin);forearm.position.set(0,-.37,.015);pivot.add(forearm);const hand=new THREE.Mesh(new THREE.SphereGeometry(.09,12,10),skin);hand.position.set(0,-.54,.02);pivot.add(hand);arms.push(pivot)}
- for(const x of [-.16,.16]){const pivot=new THREE.Group();pivot.position.set(x,.82,0);root.add(pivot);const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.115,.48,6,10),pants);leg.position.y=-.29;pivot.add(leg);const shoe=new THREE.Mesh(new THREE.BoxGeometry(.22,.12,.36),material("#20283a"));shoe.position.set(0,-.57,.08);pivot.add(shoe);legs.push(pivot)}
- root.userData={arms,legs,head:headPivot,phase:index*.73,name:character.name,role:character.role,style:profile.style,action:"idle",start:new THREE.Vector3(),target:new THREE.Vector3(),actionAt:0};
+ for(const x of [-.42,.42]){const pivot=new THREE.Group();pivot.position.set(x,1.34,0);root.add(pivot);const sleeve=new THREE.Mesh(new THREE.CapsuleGeometry(.115,.31,6,12),shirt);sleeve.position.y=-.13;pivot.add(sleeve);const forearm=new THREE.Mesh(new THREE.CapsuleGeometry(.078,.25,6,12),skin);forearm.position.set(0,-.37,.015);pivot.add(forearm);const hand=new THREE.Mesh(new THREE.SphereGeometry(.095,14,12),skin);hand.position.set(0,-.54,.02);pivot.add(hand);arms.push(pivot);}
+ for(const x of [-.17,.17]){const pivot=new THREE.Group();pivot.position.set(x,.82,0);root.add(pivot);const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.48,7,12),pants);leg.position.y=-.29;pivot.add(leg);const shoe=new THREE.Mesh(new THREE.BoxGeometry(.23,.13,.37),material("#20283a"));shoe.position.set(0,-.57,.08);pivot.add(shoe);legs.push(pivot);}
+ const accessory=String(look.accessory||"").toLowerCase();
+ if(accessory.includes("glass")){const frame=material("#26364b");for(const x of [-.13,.13]){const rim=new THREE.Mesh(new THREE.TorusGeometry(.085,.012,7,20),frame);rim.position.set(x,.025,.34);headPivot.add(rim);}const bridge=new THREE.Mesh(new THREE.BoxGeometry(.07,.012,.012),frame);bridge.position.set(0,.025,.35);headPivot.add(bridge);}
+ else if(accessory.includes("cap")||accessory.includes("hat")){const cap=new THREE.Mesh(new THREE.SphereGeometry(.39,22,14,0,Math.PI*2,0,Math.PI*.38),material("#344b77"));cap.position.y=.2;headPivot.add(cap);const brim=new THREE.Mesh(new THREE.CylinderGeometry(.27,.27,.04,24),material("#344b77"));brim.position.set(0,.16,.12);headPivot.add(brim);}
+ else if(accessory.includes("scarf")){const scarf=new THREE.Mesh(new THREE.TorusGeometry(.22,.075,8,24),material("#f0c24f"));scarf.position.y=1.43;root.add(scarf);}
+ root.userData={arms,legs,head:headPivot,phase:index*.91,name:character.name,role:character.role,personality,style:/brave|bold|confident/.test(personality)?"confident":/curious|clever|smart/.test(personality)?"curious":/funny|playful|energetic/.test(personality)?"expressive":/shy|quiet|gentle/.test(personality)?"shy":"friendly",action:"idle",start:new THREE.Vector3(),target:new THREE.Vector3(),actionAt:0};
  return root;
 }
 let environmentGroup=null;
@@ -60,7 +59,9 @@ function makeMarket(promptText="market"){
  if(/beach|sea|ocean|island/.test(p)){kind="beach";sky="#83c9e8";grass="#e5cf91";}
  else if(/school|classroom|teacher|student/.test(p)){kind="school";sky="#b9d3ef";wall="#e7e2d3";}
  else if(/space|planet|rocket|moon/.test(p)){kind="space";sky="#101936";grass="#30334f";}
- else if(/forest|jungle|camp|woods/.test(p)){kind="forest";sky="#a4c99c";grass="#477d50";}
+ else if(/forest|jungle|camp|woods|waterfall|river|lake|garden/.test(p)){kind="forest";sky="#a4c99c";grass="#477d50";}
+ else if(/kitchen|bedroom|living room|inside|interior|home|house/.test(p)){kind="home";sky="#b9c6d8";wall="#f1dfc2";}
+ else if(/street|city|rooftop|downtown|road/.test(p)){kind="town";sky="#a8c8ee";wall="#d8dce6";roof="#53627c";}
  else if(/castle|kingdom|princess|dragon/.test(p)){kind="castle";sky="#aebde5";wall="#d9d0c2";roof="#77718f";}
  else if(/restaurant|cafe|coffee|pizza|food|shop|market|store/.test(p)){kind="market";}
  else if(/house|home|family|living room|bedroom/.test(p)){kind="home";}
@@ -116,12 +117,13 @@ new ResizeObserver(resize).observe(stage);resize();
 let directorOn=false,directorStartedAt=0,lastBeat=-1;
 function loop(){
  requestAnimationFrame(loop);const t=clock.getElapsedTime();
+ updateEffects(t);
  if(playing)directorUpdate(t);
  if(playing)actors.forEach((actor,i)=>{
   const p=actor.userData,phase=t*(p.style==="confident"?6.2:p.style==="curious"?7.8:p.style==="expressive"?8.4:5.6)+p.phase;
-  if(p.action==="walk"||p.action==="approach"||p.action==="run"){
-   const duration=p.action==="run"?1.3:2.6,progress=Math.min(1,(t-p.actionAt)/duration);
-   actor.position.lerpVectors(p.start,p.target,progress);
+  if(p.action==="walk"||p.action==="approach"||p.action==="run"||p.action==="jump"||p.action==="splash"||p.action==="fall"){
+   const duration=p.action==="run"?1.3:p.action==="jump"?1.1:p.action==="fall"?1.6:2.6,progress=Math.min(1,(t-p.actionAt)/duration);
+   actor.position.lerpVectors(p.start,p.target,progress);if(p.action==="jump")actor.position.y=Math.sin(progress*Math.PI)*1.25;if(p.action==="fall")actor.rotation.z=Math.sin(progress*Math.PI)*.65;
    actor.rotation.y=Math.atan2(p.target.x-p.start.x,p.target.z-p.start.z);
    if(progress>=1)p.action="idle";
    p.legs[0].rotation.x=Math.sin(phase)*.72*(progress<1?1:0);
@@ -132,6 +134,8 @@ function loop(){
    p.legs.forEach(l=>l.rotation.x*=.78);
    p.arms.forEach((a,j)=>{a.rotation.x*=.8;a.rotation.z*=.8});
   }
+  if(p.action==="dance"){p.arms[0].rotation.z=1.25+Math.sin(t*9)*.35;p.arms[1].rotation.z=-1.25-Math.sin(t*9)*.35;actor.rotation.y=Math.sin(t*5)*.2}
+  if(p.action==="splash"){p.arms[0].rotation.z=.9+Math.sin(t*12)*.35;p.arms[1].rotation.z=-.9-Math.sin(t*12)*.35;actor.position.y=Math.abs(Math.sin(t*9))*.16}
   if(p.action==="wave"){p.arms[1].rotation.z=-1.7+Math.sin(t*9)*.3}
   if(p.action==="point"){p.arms[1].rotation.z=-1.25;p.head.rotation.y=Math.sin(t*2)*.08}
   if(p.action==="cheer"){p.arms[0].rotation.z=1.9+Math.sin(t*8)*.18;p.arms[1].rotation.z=-1.9-Math.sin(t*8)*.18}
@@ -160,32 +164,99 @@ $("characterForm").addEventListener("submit",event=>{
  $("planstatus").textContent=name+" added to your cast. "+cast.length+" characters are now in this project.";
  $("sceneaction").textContent=cast.length+" cast members · live procedural 3D preview";
 });
+function spawnEffect(type,origin){
+ const colors={"water-splash":0x78d9ff,dust:0xc8a47b,confetti:0xffc857,sparkles:0xfff2a6,leaves:0x65ad68,bubbles:0x8de6ff};
+ const count=type==="water-splash"?34:24,positions=new Float32Array(count*3),velocities=[];
+ for(let i=0;i<count;i++){
+  positions[i*3]=origin.x;positions[i*3+1]=origin.y+.8;positions[i*3+2]=origin.z;
+  const a=(i/count)*Math.PI*2,speed=.7+((i*17)%9)/10;
+  velocities.push(new THREE.Vector3(Math.cos(a)*speed,.8+((i*7)%10)/8,Math.sin(a)*speed));
+ }
+ const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.BufferAttribute(positions,3));
+ const materialFx=new THREE.PointsMaterial({color:colors[type]||0xffffff,size:type==="water-splash"?.16:.12,transparent:true,opacity:.95,depthWrite:false});
+ const points=new THREE.Points(geometry,materialFx);points.userData={velocities,started:clock.getElapsedTime(),kind:type};scene.add(points);effectObjects.push(points);
+}
+function updateEffects(t){
+ effectObjects=effectObjects.filter(points=>{
+  const age=t-points.userData.started;
+  if(age>1.35){scene.remove(points);points.geometry.dispose();points.material.dispose();return false;}
+  const attr=points.geometry.attributes.position,vel=points.userData.velocities;
+  for(let i=0;i<vel.length;i++){attr.array[i*3]+=vel[i].x*.035;attr.array[i*3+1]+=vel[i].y*.035;attr.array[i*3+2]+=vel[i].z*.035;vel[i].y-=.045;}
+  attr.needsUpdate=true;points.material.opacity=Math.max(0,1-age/1.35);return true;
+ });
+}
 function directAction(actor,action,targetX){const p=actor.userData,now=clock.getElapsedTime();p.action=action;p.actionAt=now;p.start.copy(actor.position);p.target.set(targetX??actor.position.x,0,actor.position.z);}
 function startDirector(){if(!actors.length)return;clock.start();directorStartedAt=clock.getElapsedTime();lastBeat=-1;directorOn=true;playing=true;window.speechSynthesis?.cancel();$("sceneaction").textContent="Auto Director is staging the story…";}
+function normalizeAction(value){
+ const v=String(value||"").toLowerCase();
+ if(/splash|swim/.test(v))return "splash";
+ if(/fall|trip|slip/.test(v))return "fall";
+ if(/jump|leap/.test(v))return "jump";
+ if(/run|chase|rush/.test(v))return "run";
+ if(/walk|enter|arrive|approach|leave|move/.test(v))return "walk";
+ if(/wave|welcome|greet/.test(v))return "wave";
+ if(/laugh|joke|giggle/.test(v))return "laugh";
+ if(/dance/.test(v))return "dance";
+ if(/point|show/.test(v))return "point";
+ if(/think|wonder|confus|question/.test(v))return "think";
+ if(/explain|teach|tell|answer|speak|ask|talk/.test(v))return "talk";
+ if(/celebrate|cheer|win/.test(v))return "cheer";
+ if(/nod|listen/.test(v))return "nod";
+ if(/react|surprise|shock/.test(v))return "react";
+ return "idle";
+}
+function positionFor(label,index,total){
+ const map={left:-2.7,center:0,right:2.7,foreground:1.4,background:-1.5};
+ const x=map[String(label||"").toLowerCase()];
+ return Number.isFinite(x)?x:(index-(total-1)/2)*1.5;
+}
 function directorUpdate(t){
- if(!directorOn||!actors.length)return;
- const scenes=generatedScenes.length?generatedScenes:[{title:"Arrival",text:"The friends walk into the lively town and look around."},{title:"A question",text:"One friend asks a question while the others listen."},{title:"An explanation",text:"The shopkeeper explains with expressive hand gestures."},{title:"A funny surprise",text:"Everyone reacts, laughs and celebrates."}];
- const beat=Math.floor((t-directorStartedAt)/5.8);
+ if(!directorOn||!actors.length||!generatedScenes.length)return;
+ const elapsed=t-directorStartedAt;
+ let beat=0,acc=0;
+ for(let i=0;i<generatedScenes.length;i++){
+  const duration=Number(generatedScenes[i].seconds)||5.5;
+  if(elapsed<acc+duration){beat=i;break;}
+  acc+=duration;
+  if(i===generatedScenes.length-1)beat=generatedScenes.length;
+ }
  if(beat===lastBeat)return;
- if(beat>=scenes.length){directorOn=false;$("sceneaction").textContent="Preview complete · press Play to watch again";return;}
+ if(beat>=generatedScenes.length){directorOn=false;$("sceneaction").textContent="Film preview complete · replay to watch again";return;}
  lastBeat=beat;
- const s=scenes[beat],line=String(s.text||s.description||""),lower=line.toLowerCase();
- makeMarket(line+" "+(s.title||""));
- camera.position.x=Math.sin(beat*.9)*.7;camera.position.y=3.5+(beat%2)*.18;camera.lookAt(0,1,0);
+ const s=generatedScenes[beat],line=String(s.text||s.action||"");
+ const environment=String(s.environment||line+" "+(s.title||""));
+ makeMarket(environment+" "+line);
+ const shots={wide:[0,4.2,12],medium:[0,3.2,8.8],"close-up":[0,2.7,6.2],"over-shoulder":[2.6,3.2,7.8],"low-angle":[0,2.1,9],tracking:[-3,3.3,9],overhead:[0,10,7]};
+ const cp=shots[String(s.shot||"wide").toLowerCase()]||shots.wide;
+ camera.position.set(cp[0]+Math.sin(beat*.8)*.3,cp[1],cp[2]);camera.lookAt(0,1,0);
  $("scenetitle").textContent=s.title||("Scene "+(beat+1));
- const roleWords=["salesman","shopkeeper","teacher","doctor","guide","host","customer","visitor","friend","hero"];
- let speakerIndex=actors.findIndex(a=>{const role=(a.userData.role+" "+a.userData.name).toLowerCase();if(lower.includes(a.userData.name.toLowerCase()))return true;if(/sales|shop|vendor|seller/.test(role)&&/salesman|shopkeeper|vendor|seller|shop/.test(lower))return true;if(/customer|visitor|guest/.test(role)&&/customer|visitor|guest|buyer/.test(lower))return true;if(/teacher|student/.test(role)&&/teacher|student|class/.test(lower))return true;return roleWords.some(w=>role.includes(w)&&lower.includes(w));});
- if(speakerIndex<0)speakerIndex=beat%actors.length;
- const action=/run|chase|rush/.test(lower)?"run":/walk|enter|arrive|approach|leave/.test(lower)?"walk":/wave|welcome|greet|hello/.test(lower)?"wave":/laugh|joke|funny|giggle/.test(lower)?"laugh":/point|show|present/.test(lower)?"point":/think|wonder|confus|question|curious/.test(lower)?"think":/explain|teach|describe|tell|answer|say|speak|ask/.test(lower)?"talk":/celebrate|cheer|win|excited/.test(lower)?"cheer":"react";
+ const blocking=Array.isArray(s.blocking)?s.blocking:[];
+ const participants=Array.isArray(s.participants)&&s.participants.length?s.participants:actors.map(a=>a.userData.name);
+ let lead=0;
+ if(s.dialogue?.character){const found=actors.findIndex(a=>a.userData.name.toLowerCase()===String(s.dialogue.character).toLowerCase());if(found>=0)lead=found;}
+ else if(blocking.length){const found=actors.findIndex(a=>a.userData.name.toLowerCase()===String(blocking[0].character).toLowerCase());if(found>=0)lead=found;}
  actors.forEach((actor,i)=>{
-  if(i===speakerIndex){directAction(actor,action,[-1.8,-.6,.7,1.7][beat%4]);}
-  else if(/listen|watch|hear|question|explain|answer/.test(lower)){directAction(actor,i%2===0?"think":"nod",actor.position.x);}
-  else if(/laugh|funny|surprise|shock|wow/.test(lower)){directAction(actor,"laugh",actor.position.x);}
-  else if(/walk|enter|arrive|travel|journey/.test(lower)){directAction(actor,"walk",actor.position.x+(i%2?-.55:.55));}
-  else{directAction(actor,i%2===0?"react":"idle",actor.position.x);}
+  const name=actor.userData.name;
+  const block=blocking.find(b=>String(b.character||"").toLowerCase()===name.toLowerCase());
+  const present=participants.some(n=>String(n).toLowerCase()===name.toLowerCase());
+  if(!present){actor.visible=false;directAction(actor,"idle",actor.position.x);return;}
+  actor.visible=true;
+  const slot=block?.position||["left","center","right"][i%3];
+  const x=positionFor(slot,i,participants.length);
+  const action=normalizeAction(block?.action||(i===lead?(s.action||"talk"):"react"));
+  directAction(actor,action,x);
+  actor.position.z=slot==="foreground"?1.1:slot==="background"?-1.3:0;
+  actor.rotation.y=x<actor.position.x?-.28:x>actor.position.x?.28:0;
  });
- $("sceneaction").textContent=actors[speakerIndex].userData.name+" leads · other characters listen and react";
- if(line&&"speechSynthesis" in window){window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(line);const lang={English:"en-US",Urdu:"ur-PK",Hindi:"hi-IN",Malay:"ms-MY",Arabic:"ar-SA",Spanish:"es-ES",French:"fr-FR",Indonesian:"id-ID"}[$("language").value]||"en-US";u.lang=lang;u.rate=1.02;window.speechSynthesis.speak(u);}
+ if(Array.isArray(s.effects)){const source=actors[lead]||actors[0];s.effects.filter(e=>e!=="none").forEach(type=>spawnEffect(String(type),source.position));}
+ $("sceneaction").textContent=(s.environment||"New location")+" · "+(s.mood||"cinematic")+" · "+participants.join(", ");
+ const spoken=s.dialogue?.line||line;
+ if(spoken&&"speechSynthesis" in window){
+  window.speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(spoken);
+  const lang={English:"en-US",Urdu:"ur-PK",Hindi:"hi-IN",Malay:"ms-MY",Arabic:"ar-SA",Spanish:"es-ES",French:"fr-FR",Indonesian:"id-ID"}[$("language").value]||"en-US";
+  u.lang=lang;u.rate=1.02;u.pitch=.88+(lead%4)*.12;window.speechSynthesis.speak(u);
+ }
 }
 $("play").onclick=()=>startDirector();
 $("pause").onclick=()=>{playing=false;directorOn=false;window.speechSynthesis?.pause();$("sceneaction").textContent="Preview paused"};
@@ -231,12 +302,13 @@ $("plan").onclick=async()=>{
  try{
   const response=await fetch(STORY_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt,language:$("language").value,sceneCount:Number($("sceneCount").value)||4,style:$("style").value})});
   const data=await response.json();if(!response.ok)throw new Error(data.error||"Story service unavailable");
-  if(!data.story||!Array.isArray(data.scenes))throw new Error("The story service returned an incomplete plan.");
+  if(!data.story||!Array.isArray(data.characters)||data.characters.length<2||!Array.isArray(data.scenes)||data.scenes.length<6)throw new Error("The story director returned an incomplete film plan. Please generate again.");
   generatedScenes=data.scenes;
+  if(Array.isArray(data.characters)&&data.characters.length){cast=data.characters.map(c=>({...c,description:c.personality,color:c.appearance?.outfitColor}));renderCast();}
   makeMarket(prompt);
   $("narrationText").value=data.story;
   $("storyboard").replaceChildren();
-  data.scenes.forEach((s,i)=>{const card=document.createElement("article");card.className="sceneCard";const title=document.createElement("b");title.textContent=String(i+1).padStart(2,"0")+" · "+s.title;const p=document.createElement("p");p.textContent=s.text;card.append(title,p);$("storyboard").append(card)});
+  data.scenes.forEach((s,i)=>{const card=document.createElement("article");card.className="sceneCard";const title=document.createElement("b");title.textContent=String(i+1).padStart(2,"0")+" · "+s.title;const p=document.createElement("p");p.textContent=s.text;const meta=document.createElement("small");meta.textContent=(s.environment||"Location")+" · "+(s.shot||"wide")+" shot · "+(s.mood||"cinematic");card.append(title,p,meta);$("storyboard").append(card)});
   $("sceneTotal")?.replaceChildren(document.createTextNode(String(data.scenes.length).padStart(2,"0")));
   $("scenetitle").textContent=data.scenes[0]?.title||"Your cartoon";
   $("sceneaction").textContent=data.scenes[0]?.text||"AI story plan ready";
