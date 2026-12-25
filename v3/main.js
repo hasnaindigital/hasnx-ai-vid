@@ -11,7 +11,7 @@ scene.add(new THREE.HemisphereLight(0xffffff,0x52617b,2));
 const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-4,8,5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({color:"#6eaa79"}));floor.rotation.x=-Math.PI/2;floor.position.y=-.05;scene.add(floor);
 const group=new THREE.Group();scene.add(group);
-let actors=[],playing=true,clock=new THREE.Clock(),objectUrls=[];
+let actors=[],playing=true,clock=new THREE.Clock(),objectUrls=[],effectObjects=[];
 const starter=[
 {name:"Ayaan",role:"Main hero",description:"Cheerful young hero",color:"#f5a623"},
 {name:"Zara",role:"Friend",description:"Curious and clever friend",color:"#38bdf8"},
@@ -117,6 +117,7 @@ new ResizeObserver(resize).observe(stage);resize();
 let directorOn=false,directorStartedAt=0,lastBeat=-1;
 function loop(){
  requestAnimationFrame(loop);const t=clock.getElapsedTime();
+ updateEffects(t);
  if(playing)directorUpdate(t);
  if(playing)actors.forEach((actor,i)=>{
   const p=actor.userData,phase=t*(p.style==="confident"?6.2:p.style==="curious"?7.8:p.style==="expressive"?8.4:5.6)+p.phase;
@@ -163,6 +164,27 @@ $("characterForm").addEventListener("submit",event=>{
  $("planstatus").textContent=name+" added to your cast. "+cast.length+" characters are now in this project.";
  $("sceneaction").textContent=cast.length+" cast members · live procedural 3D preview";
 });
+function spawnEffect(type,origin){
+ const colors={"water-splash":0x78d9ff,dust:0xc8a47b,confetti:0xffc857,sparkles:0xfff2a6,leaves:0x65ad68,bubbles:0x8de6ff};
+ const count=type==="water-splash"?34:24,positions=new Float32Array(count*3),velocities=[];
+ for(let i=0;i<count;i++){
+  positions[i*3]=origin.x;positions[i*3+1]=origin.y+.8;positions[i*3+2]=origin.z;
+  const a=(i/count)*Math.PI*2,speed=.7+((i*17)%9)/10;
+  velocities.push(new THREE.Vector3(Math.cos(a)*speed,.8+((i*7)%10)/8,Math.sin(a)*speed));
+ }
+ const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.BufferAttribute(positions,3));
+ const materialFx=new THREE.PointsMaterial({color:colors[type]||0xffffff,size:type==="water-splash"?.16:.12,transparent:true,opacity:.95,depthWrite:false});
+ const points=new THREE.Points(geometry,materialFx);points.userData={velocities,started:clock.getElapsedTime(),kind:type};scene.add(points);effectObjects.push(points);
+}
+function updateEffects(t){
+ effectObjects=effectObjects.filter(points=>{
+  const age=t-points.userData.started;
+  if(age>1.35){scene.remove(points);points.geometry.dispose();points.material.dispose();return false;}
+  const attr=points.geometry.attributes.position,vel=points.userData.velocities;
+  for(let i=0;i<vel.length;i++){attr.array[i*3]+=vel[i].x*.035;attr.array[i*3+1]+=vel[i].y*.035;attr.array[i*3+2]+=vel[i].z*.035;vel[i].y-=.045;}
+  attr.needsUpdate=true;points.material.opacity=Math.max(0,1-age/1.35);return true;
+ });
+}
 function directAction(actor,action,targetX){const p=actor.userData,now=clock.getElapsedTime();p.action=action;p.actionAt=now;p.start.copy(actor.position);p.target.set(targetX??actor.position.x,0,actor.position.z);}
 function startDirector(){if(!actors.length)return;clock.start();directorStartedAt=clock.getElapsedTime();lastBeat=-1;directorOn=true;playing=true;window.speechSynthesis?.cancel();$("sceneaction").textContent="Auto Director is staging the story…";}
 function normalizeAction(value){
@@ -226,6 +248,7 @@ function directorUpdate(t){
   actor.position.z=slot==="foreground"?1.1:slot==="background"?-1.3:0;
   actor.rotation.y=x<actor.position.x?-.28:x>actor.position.x?.28:0;
  });
+ if(Array.isArray(s.effects)){const source=actors[lead]||actors[0];s.effects.filter(e=>e!=="none").forEach(type=>spawnEffect(String(type),source.position));}
  $("sceneaction").textContent=(s.environment||"New location")+" · "+(s.mood||"cinematic")+" · "+participants.join(", ");
  const spoken=s.dialogue?.line||line;
  if(spoken&&"speechSynthesis" in window){
