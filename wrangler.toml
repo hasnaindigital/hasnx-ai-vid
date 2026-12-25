@@ -1,0 +1,6 @@
+name = "hasnx-ai-vid-api"
+main = "worker/index.js"
+compatibility_date = "2026-12-25"
+
+[ai]
+binding = "AI"

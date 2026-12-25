@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hasnx AI Vid — 3D Cartoon Studio</title>
+<meta name="theme-color" content="#090b14">
+<style>
+:root{color-scheme:dark;--bg:#090b14;--panel:#121726;--line:#273149;--text:#f5f7ff;--muted:#9aa6c2;--accent:#8b5cf6;--cyan:#22d3ee}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 10% 0%,#1a1740 0,transparent 32%),var(--bg);color:var(--text);font:15px Inter,system-ui,Arial,sans-serif}
+header{height:70px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 4vw;background:#090b14cc;position:sticky;top:0;z-index:4;backdrop-filter:blur(12px)}
+.brand{font-weight:900;letter-spacing:.4px;font-size:19px}.brand span{color:#a78bfa}.pill{font-size:12px;color:#c4b5fd;border:1px solid #51417f;border-radius:99px;padding:6px 10px}
+main{max-width:1400px;margin:auto;padding:26px 3vw 60px}.intro h1{font-size:clamp(27px,4vw,42px);margin:8px 0}.intro p{color:var(--muted);margin:0 0 22px}
+.layout{display:grid;grid-template-columns:350px minmax(0,1fr);gap:18px}.panel{background:linear-gradient(160deg,#151c2d,#101522);border:1px solid var(--line);border-radius:18px;padding:18px;min-width:0}
+h2{font-size:16px;margin:0 0 14px}label{display:block;color:#cbd5e1;font-size:13px;margin:14px 0 7px}textarea,select,input{width:100%;background:#0a1020;color:var(--text);border:1px solid #34405a;border-radius:10px;padding:11px;font:inherit;outline:none}textarea:focus,select:focus,input:focus{border-color:var(--accent)}textarea{min-height:112px;resize:vertical}
+.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}button{border:0;border-radius:11px;padding:11px 14px;background:linear-gradient(100deg,#7c3aed,#4f46e5);color:white;font-weight:750;cursor:pointer}button.secondary{background:#202a40;border:1px solid #394762}button:disabled{opacity:.5;cursor:wait}.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}.status{color:var(--muted);font-size:12px;margin-top:10px;min-height:18px}
+.preview{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:14px}.stage{background:#070a12;border:1px solid #273149;border-radius:15px;overflow:hidden;position:relative;min-height:400px;display:flex;align-items:center;justify-content:center}.stage canvas{display:block;width:100%;height:100%;min-height:400px;object-fit:contain}.side h3{font-size:13px;color:#cbd5e1;margin:0 0 8px}.scene-list{display:grid;gap:8px;max-height:290px;overflow:auto}.scene{background:#0b1120;border:1px solid #29344c;border-radius:10px;padding:10px;font-size:12px;color:#dbe4f5;cursor:pointer}.scene.active{border-color:#9b8afb;background:#211b3e}.scene small{display:block;color:var(--muted);margin-top:5px}.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.toolbar button{font-size:12px;padding:9px 12px}.story{white-space:pre-wrap;color:#cbd5e1;font-size:13px;line-height:1.6;max-height:160px;overflow:auto}.foot{color:#7f8ba6;font-size:11px;margin-top:22px;line-height:1.5}
+@media(max-width:950px){.layout{grid-template-columns:1fr}.preview{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr;gap:12px}.stage,.stage canvas{min-height:330px}}
+@media(max-width:560px){header{padding:0 16px}.layout{gap:12px}.panel{padding:14px}.side{grid-template-columns:1fr}.stage,.stage canvas{min-height:270px}.intro p{font-size:13px}}
+</style>
+</head>
+<body>
+<header><div class="brand">HASNX <span>AI VID</span></div><div class="pill">3D CARTOON STUDIO · V2</div></header>
+<main>
+<section class="intro"><h1>Turn an idea into an animated story.</h1><p>Create a short 3D cartoon, scene by scene. Generate a script, preview the animation, narrate it and export a WebM video.</p></section>
+<div class="layout">
+<section class="panel">
+<h2>✦ Create your video</h2>
+<label for="prompt">What's your story about?</label>
+<textarea id="prompt" placeholder="A curious boy discovers a tiny robot in his garden..."></textarea>
+<div class="row">
+<div><label for="language">Language</label><select id="language"><option>English</option><option>Malay</option><option>Urdu</option><option>Arabic</option><option>Hindi</option><option>Spanish</option><option>French</option><option>Indonesian</option></select></div>
+<div><label for="duration">Length</label><select id="duration"><option value="3">15–25 sec</option><option value="4" selected>25–40 sec</option><option value="5">40–55 sec</option></select></div>
+</div>
+<div class="row">
+<div><label for="style">Animation style</label><select id="style"><option value="bright">Bright 3D cartoon</option><option value="fantasy">Fantasy adventure</option><option value="cozy">Cozy storybook</option></select></div>
+<div><label for="format">Video format</label><select id="format"><option value="landscape">16:9 Landscape</option><option value="portrait" selected>9:16 Shorts</option><option value="square">1:1 Square</option></select></div>
+</div>
+<div class="actions"><button id="generate">Generate story & scenes</button><button class="secondary" id="sample">Try sample</button></div>
+<div class="status" id="status">Ready. Add a prompt to begin.</div>
+<label>Generated story</label><div class="story" id="story">Your story will appear here.</div>
+<div class="actions"><button class="secondary" id="voice">▶ Play narration</button><button class="secondary" id="stopVoice">■ Stop voice</button></div>
+<div class="foot">AI story generation needs your own Cloudflare Workers AI setup. Without it, the studio still runs in sample mode. Browser narration depends on voices installed on your device.</div>
+</section>
+<section class="panel">
+<h2>▣ Animation preview</h2>
+<div class="preview">
+<div>
+<div class="stage" id="stage"><canvas id="view"></canvas></div>
+<div class="toolbar"><button class="secondary" id="play">▶ Play</button><button class="secondary" id="pause">Ⅱ Pause</button><button class="secondary" id="prev">← Previous</button><button class="secondary" id="next">Next →</button><button id="export">Export WebM</button></div>
+<div class="status" id="exportStatus">Preview is ready.</div>
+</div>
+<aside class="side">
+<div><h3>SCENES</h3><div class="scene-list" id="scenes"></div></div>
+<div><h3>VIDEO SETTINGS</h3><div class="status">Scene-based 3D animation<br>Procedural cartoon characters<br>Live subtitles<br>WebM export</div></div>
+</aside>
+</div>
+</section>
+</div>
+</main>
+<script type="module" src="./src/app.js"></script>
+</body></html>
