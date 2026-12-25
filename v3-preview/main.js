@@ -76,6 +76,7 @@ function renderCast(){
 }
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 new ResizeObserver(resize).observe(stage);resize();
+let directorOn=false,directorStartedAt=0,lastBeat=-1;
 function loop(){
  requestAnimationFrame(loop);const t=clock.getElapsedTime();
  if(playing)directorUpdate(t);
@@ -117,9 +118,8 @@ $("characterForm").addEventListener("submit",event=>{
  $("planstatus").textContent=name+" added to your cast. "+cast.length+" characters are now in this project.";
  $("sceneaction").textContent=cast.length+" cast members · live procedural 3D preview";
 });
-let directorOn=false,directorStartedAt=0,lastBeat=-1;
 function directAction(actor,action,targetX){const p=actor.userData,now=clock.getElapsedTime();p.action=action;p.actionAt=now;p.start.copy(actor.position);p.target.set(targetX??actor.position.x,0,actor.position.z);}
-function startDirector(){if(!actors.length)return;directorOn=true;directorStartedAt=clock.getElapsedTime();lastBeat=-1;playing=true;clock.start();window.speechSynthesis?.cancel();$("sceneaction").textContent="Auto Director is staging the story…";}
+function startDirector(){if(!actors.length)return;clock.start();directorStartedAt=clock.getElapsedTime();lastBeat=-1;directorOn=true;playing=true;window.speechSynthesis?.cancel();$("sceneaction").textContent="Auto Director is staging the story…";}
 function directorUpdate(t){if(!directorOn||!actors.length)return;const scenes=generatedScenes.length?generatedScenes:[{title:"Market arrival",text:"The friends walk into the lively market and look around."},{title:"A curious question",text:"The visitor asks about the giant watermelon while Zara reacts with curiosity."},{title:"A friendly explanation",text:"The salesman explains the offer with a cheerful gesture."},{title:"A funny surprise",text:"Everyone reacts, laughs and celebrates the funny mix-up."}];const beat=Math.floor((t-directorStartedAt)/5.2);if(beat===lastBeat)return;if(beat>=scenes.length){directorOn=false;$("sceneaction").textContent="Director finished this preview. Press Play to watch again.";return;}lastBeat=beat;const sceneBeat=scenes[beat],speaker=actors[beat%actors.length];$("scenetitle").textContent=sceneBeat.title||("Scene "+(beat+1));$("sceneaction").textContent=(speaker.userData.name||"Character")+" is leading · the cast is reacting naturally";actors.forEach((actor,i)=>{if(actor===speaker){directAction(actor,beat%3===0?"walk":"talk",[-1.5,0,1.5,0][beat%4]);}else{directAction(actor,i%2===0?"nod":"idle",actor.position.x);}});const line=sceneBeat.text||sceneBeat.description||"";if(line&&"speechSynthesis" in window){window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(line);const lang={English:"en-US",Urdu:"ur-PK",Hindi:"hi-IN",Malay:"ms-MY",Arabic:"ar-SA",Spanish:"es-ES",French:"fr-FR",Indonesian:"id-ID"}[$("language").value]||"en-US";u.lang=lang;u.rate=1.02;window.speechSynthesis.speak(u);}}
 $("play").onclick=()=>startDirector();
 $("pause").onclick=()=>{playing=false;directorOn=false;window.speechSynthesis?.pause();$("sceneaction").textContent="Preview paused"};
