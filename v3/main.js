@@ -3,7 +3,8 @@ const $=id=>document.getElementById(id);
 const canvas=$("view"),stage=canvas.parentElement;
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));
-renderer.outputColorSpace=THREE.SRGBColorSpace;\nrenderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();scene.background=new THREE.Color("#a8c8ee");scene.fog=new THREE.Fog("#a8c8ee",14,36);
 const camera=new THREE.PerspectiveCamera(38,1,.1,100);camera.position.set(0,3.5,11);camera.lookAt(0,1,0);
 scene.add(new THREE.HemisphereLight(0xffffff,0x52617b,2));
@@ -229,14 +230,16 @@ $("plan").onclick=async()=>{
   const response=await fetch(STORY_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt,language:$("language").value,sceneCount:Number($("sceneCount").value)||4,style:$("style").value})});
   const data=await response.json();if(!response.ok)throw new Error(data.error||"Story service unavailable");
   if(!data.story||!Array.isArray(data.scenes))throw new Error("The story service returned an incomplete plan.");
-  generatedScenes=data.scenes;\n  makeMarket(prompt);
+  generatedScenes=data.scenes;
+  makeMarket(prompt);
   $("narrationText").value=data.story;
   $("storyboard").replaceChildren();
   data.scenes.forEach((s,i)=>{const card=document.createElement("article");card.className="sceneCard";const title=document.createElement("b");title.textContent=String(i+1).padStart(2,"0")+" · "+s.title;const p=document.createElement("p");p.textContent=s.text;card.append(title,p);$("storyboard").append(card)});
   $("sceneTotal")?.replaceChildren(document.createTextNode(String(data.scenes.length).padStart(2,"0")));
   $("scenetitle").textContent=data.scenes[0]?.title||"Your cartoon";
   $("sceneaction").textContent=data.scenes[0]?.text||"AI story plan ready";
-  $("planstatus").textContent="AI story plan created! "+data.scenes.length+" scenes are ready. Starting automatic directing…";\n  startDirector();
+  $("planstatus").textContent="AI story plan created! "+data.scenes.length+" scenes are ready. Starting automatic directing…";
+  startDirector();
  }catch(error){$("planstatus").textContent="Could not generate the AI story: "+error.message+". Check the story service and try again."}
  finally{$("plan").disabled=false;$("plan").textContent="✦ Generate cartoon"}
 };
