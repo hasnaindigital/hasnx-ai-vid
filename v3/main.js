@@ -3,11 +3,11 @@ const $=id=>document.getElementById(id);
 const canvas=$("view"),stage=canvas.parentElement;
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));
-renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.outputColorSpace=THREE.SRGBColorSpace;\nrenderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();scene.background=new THREE.Color("#a8c8ee");scene.fog=new THREE.Fog("#a8c8ee",14,36);
 const camera=new THREE.PerspectiveCamera(38,1,.1,100);camera.position.set(0,3.5,11);camera.lookAt(0,1,0);
 scene.add(new THREE.HemisphereLight(0xffffff,0x52617b,2));
-const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-4,8,5);scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-4,8,5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({color:"#6eaa79"}));floor.rotation.x=-Math.PI/2;floor.position.y=-.05;scene.add(floor);
 const group=new THREE.Group();scene.add(group);
 let actors=[],playing=true,clock=new THREE.Clock(),objectUrls=[];
@@ -50,22 +50,48 @@ function makeActor(character,index){
  root.userData={arms,legs,head:headPivot,phase:index*.73,name:character.name,role:character.role,style:profile.style,action:"idle",start:new THREE.Vector3(),target:new THREE.Vector3(),actionAt:0};
  return root;
 }
-function makeMarket(){
- const wood=material("#805334"),cream=material("#f0d9a8"),red=material("#d65f57"),green=material("#5b9d62"),dark=material("#33445a");
- const stall=new THREE.Group();scene.add(stall);
- const counter=new THREE.Mesh(new THREE.BoxGeometry(3.3,.85,.9),wood);counter.position.set(0,.45,-2);stall.add(counter);
- const top=new THREE.Mesh(new THREE.BoxGeometry(3.6,.12,1.15),cream);top.position.set(0,.94,-2);stall.add(top);
- for(let x of [-1.65,1.65]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,2.1,12),dark);post.position.set(x,1.85,-2.35);stall.add(post)}
- const canopy=new THREE.Mesh(new THREE.BoxGeometry(3.8,.18,1.45),red);canopy.position.set(0,2.85,-2.35);stall.add(canopy);
- for(let x=-1.4;x<=1.41;x+=.7){const fruit=new THREE.Mesh(new THREE.SphereGeometry(.22,16,12),material(x>0? "#e5a83b":"#4c9b55"));fruit.position.set(x,1.2,-1.75);fruit.scale.set(1,.9,1);stall.add(fruit)}
- const sign=new THREE.Mesh(new THREE.BoxGeometry(1.45,.42,.08),material("#fff0ce"));sign.position.set(0,2.35,-2.2);stall.add(sign);
- const house=new THREE.Group();scene.add(house);
- const building=new THREE.Mesh(new THREE.BoxGeometry(3.4,2.5,.35),cream);building.position.set(-4,1.25,-4);house.add(building);
- const roof=new THREE.Mesh(new THREE.ConeGeometry(2.5,.95,4),material("#a75b50"));roof.position.set(-4,3,-4);roof.rotation.y=Math.PI/4;house.add(roof);
- const door=new THREE.Mesh(new THREE.BoxGeometry(.7,1.35,.08),wood);door.position.set(-4,.68,-3.78);house.add(door);
- for(let x of [-4.9,-3.1]){const win=new THREE.Mesh(new THREE.BoxGeometry(.65,.65,.08),material("#77b8d0"));win.position.set(x,1.65,-3.78);house.add(win)}
+let environmentGroup=null;
+function makeMarket(promptText="market"){
+ if(environmentGroup){scene.remove(environmentGroup);environmentGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});}
+ environmentGroup=new THREE.Group();scene.add(environmentGroup);
+ const p=String(promptText||"").toLowerCase();
+ let kind="town",sky="#a8c8ee",grass="#6eaa79",wall="#f0d9a8",roof="#a75b50";
+ if(/beach|sea|ocean|island/.test(p)){kind="beach";sky="#83c9e8";grass="#e5cf91";}
+ else if(/school|classroom|teacher|student/.test(p)){kind="school";sky="#b9d3ef";wall="#e7e2d3";}
+ else if(/space|planet|rocket|moon/.test(p)){kind="space";sky="#101936";grass="#30334f";}
+ else if(/forest|jungle|camp|woods/.test(p)){kind="forest";sky="#a4c99c";grass="#477d50";}
+ else if(/castle|kingdom|princess|dragon/.test(p)){kind="castle";sky="#aebde5";wall="#d9d0c2";roof="#77718f";}
+ else if(/restaurant|cafe|coffee|pizza|food|shop|market|store/.test(p)){kind="market";}
+ else if(/house|home|family|living room|bedroom/.test(p)){kind="home";}
+ scene.background=new THREE.Color(sky);scene.fog=new THREE.Fog(sky,18,48);floor.material.color.set(grass);
+ const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.8});
+ const add=(geo,color,x,y,z,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(geo,mat(color));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;environmentGroup.add(m);return m;};
+ add(new THREE.BoxGeometry(30,.12,14),kind==="beach"?"#d9c18a":"#b7a98d",0,-.14,-5);
+ // A row of varied buildings creates a world instead of a single prop.
+ for(let i=0;i<5;i++){const x=-9+i*4.5,h=2.3+(i%3)*.65;add(new THREE.BoxGeometry(3.3,h,.5),wall,x,h/2,-8);const r=add(new THREE.ConeGeometry(2.45,.85,4),roof,x,h+.4,-8);r.rotation.y=Math.PI/4;for(const wx of [-.8,.8])add(new THREE.BoxGeometry(.48,.55,.08),"#80b9d3",x+wx,1.25,-7.7);}
+ if(kind==="market"||kind==="home"||kind==="school"){
+  add(new THREE.BoxGeometry(3.2,.82,.85),kind==="school"?"#71839a":"#805334",0,.43,-2);
+  add(new THREE.BoxGeometry(3.55,.13,1.05),kind==="school"?"#f5f0df":"#f0d9a8",0,.91,-2);
+  for(const x of [-1.6,1.6])add(new THREE.CylinderGeometry(.065,.065,2.05,16),"#43536a",x,1.8,-2.35);
+  add(new THREE.BoxGeometry(3.8,.18,1.4),kind==="school"?"#4c85b7":"#d65f57",0,2.78,-2.35);
+  for(let x=-1.3;x<=1.31;x+=.65)add(new THREE.SphereGeometry(.2,20,16),["#e65d4f","#e6b13e","#4b9c58","#c85d9b"][Math.floor((x+1.3)*2)%4],x,1.18,-1.7);
+  if(kind==="school")add(new THREE.BoxGeometry(1.3,.45,.08),"#f6f0d9",0,2.22,-2.1);
+ }else if(kind==="beach"){
+  add(new THREE.CylinderGeometry(.12,.2,2.5,12),"#8a6039",-5,1.25,-3);add(new THREE.SphereGeometry(1.5,20,16),"#39a96b",-5,2.45,-3,1,.8,1);add(new THREE.ConeGeometry(1.5,2.4,10),"#21865a",-5,3.55,-3);
+  for(let x=-3;x<=5;x+=2)add(new THREE.ConeGeometry(.25,1.2,8),"#fff0d1",x,.6,-5);
+ }else if(kind==="forest"){
+  for(let x=-8;x<=8;x+=2.4){add(new THREE.CylinderGeometry(.13,.2,1.4,10),"#765038",x,.7,-4);add(new THREE.ConeGeometry(1.15,2.4,10),"#347b4d",x,2.2,-4);}
+ }else if(kind==="space"){
+  for(let i=0;i<25;i++){const x=((i*37)%19)-9,z=-4-((i*13)%9);add(new THREE.SphereGeometry(.045,8,8),"#ffffff",x,2+(i%5)*.8,z);}
+  add(new THREE.SphereGeometry(2,32,24),"#7b83bb",5,3,-9);const ring=add(new THREE.TorusGeometry(2.8,.12,8,48),"#d9c58c",5,3,-9,1,.3,1);ring.rotation.x=.5;
+ }else if(kind==="castle"){
+  for(const x of [-6,6]){add(new THREE.BoxGeometry(1.5,5,1.5),"#c8c0b5",x,2.5,-6);add(new THREE.ConeGeometry(1.3,1.8,8),roof,x,5.7,-6);}
+ }else{
+  add(new THREE.BoxGeometry(3.4,2.5,.35),wall,-4,1.25,-4);const r=add(new THREE.ConeGeometry(2.5,.95,4),roof,-4,3,-4);r.rotation.y=Math.PI/4;add(new THREE.BoxGeometry(.7,1.35,.08),"#805334",-4,.68,-3.78);
+ }
+ for(const x of [-8,8]){add(new THREE.CylinderGeometry(.045,.06,2.4,10),"#3a4658",x,1.2,-1);add(new THREE.SphereGeometry(.16,12,10),"#ffe5a2",x,2.45,-1);}
+ if(kind!=="space"&&kind!=="beach"&&kind!=="forest"){for(const x of [-7,7]){add(new THREE.CylinderGeometry(.12,.16,1.1,10),"#765038",x,.55,-3);add(new THREE.SphereGeometry(.85,18,14),"#4e9959",x,1.65,-3);}}
 }
-makeMarket();
 function arrangeActors(){
  actors.forEach((actor,i)=>{const spacing=Math.min(1.45,8/Math.max(actors.length-1,1));actor.position.x=(i-(actors.length-1)/2)*spacing;});
  camera.position.z=Math.max(8,Math.min(23,8+actors.length*.35));camera.lookAt(0,1,0);
@@ -203,7 +229,7 @@ $("plan").onclick=async()=>{
   const response=await fetch(STORY_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt,language:$("language").value,sceneCount:Number($("sceneCount").value)||4,style:$("style").value})});
   const data=await response.json();if(!response.ok)throw new Error(data.error||"Story service unavailable");
   if(!data.story||!Array.isArray(data.scenes))throw new Error("The story service returned an incomplete plan.");
-  generatedScenes=data.scenes;
+  generatedScenes=data.scenes;\n  makeMarket(prompt);
   $("narrationText").value=data.story;
   $("storyboard").replaceChildren();
   data.scenes.forEach((s,i)=>{const card=document.createElement("article");card.className="sceneCard";const title=document.createElement("b");title.textContent=String(i+1).padStart(2,"0")+" · "+s.title;const p=document.createElement("p");p.textContent=s.text;card.append(title,p);$("storyboard").append(card)});
