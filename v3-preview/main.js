@@ -19,18 +19,38 @@ const starter=[
 let cast=[...starter];
 function material(color){return new THREE.MeshStandardMaterial({color,roughness:.72})}
 function makeActor(character,index){
- const root=new THREE.Group(),shirt=material(character.color||"#8b79ff"),skin=material("#d9a17e"),pants=material("#334155"),hairMat=material("#30231f");
- const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.48,5,10),shirt);torso.position.y=1.08;root.add(torso);
- const headPivot=new THREE.Group();headPivot.position.y=1.72;root.add(headPivot);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.34,18,14),skin);headPivot.add(head);
- const hair=new THREE.Mesh(new THREE.SphereGeometry(.35,16,12,0,Math.PI*2,0,Math.PI*.55),hairMat);hair.position.y=.09;headPivot.add(hair);
- for(const x of [-.12,.12]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),material("#172033"));eye.position.set(x,-.015,.31);headPivot.add(eye)}
+ const root=new THREE.Group(),shirt=material(character.color||"#8b79ff"),skin=material("#d9a17e"),pants=material(index%2?"#253957":"#34445f"),hairMat=material(index%2?"#241b18":"#34251f");
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.31,.52,7,14),shirt);torso.position.y=1.12;root.add(torso);
+ const neck=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,.16,12),skin);neck.position.y=1.48;root.add(neck);
+ const headPivot=new THREE.Group();headPivot.position.y=1.66;root.add(headPivot);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.32,24,20),skin);head.scale.set(1,1.08,.92);headPivot.add(head);
+ const hair=new THREE.Mesh(new THREE.SphereGeometry(.335,20,16,0,Math.PI*2,0,Math.PI*.62),hairMat);hair.position.y=.1;headPivot.add(hair);
+ const ears=[];for(const x of [-.31,.31]){const ear=new THREE.Mesh(new THREE.SphereGeometry(.075,12,10),skin);ear.position.set(x,-.02,0);headPivot.add(ear);ears.push(ear)}
+ for(const x of [-.115,.115]){const eyeWhite=new THREE.Mesh(new THREE.SphereGeometry(.055,12,10),material("#fffaf0"));eyeWhite.position.set(x,.015,.285);headPivot.add(eyeWhite);const pupil=new THREE.Mesh(new THREE.SphereGeometry(.026,10,8),material("#182337"));pupil.position.set(x,.012,.331);headPivot.add(pupil)}
+ const nose=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),skin);nose.position.set(0,-.055,.31);headPivot.add(nose);
+ const smile=new THREE.Mesh(new THREE.TorusGeometry(.07,.012,6,18,Math.PI),material("#713f3c"));smile.position.set(0,-.14,.285);smile.rotation.z=Math.PI;headPivot.add(smile);
  const arms=[],legs=[];
- for(const x of [-.39,.39]){const pivot=new THREE.Group();pivot.position.set(x,1.32,0);root.add(pivot);const limb=new THREE.Mesh(new THREE.CapsuleGeometry(.095,.43,4,8),skin);limb.position.y=-.27;pivot.add(limb);arms.push(pivot)}
- for(const x of [-.17,.17]){const pivot=new THREE.Group();pivot.position.set(x,.77,0);root.add(pivot);const limb=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.48,4,8),pants);limb.position.y=-.28;pivot.add(limb);legs.push(pivot)}
- root.userData={arms,legs,head:headPivot,phase:index*.73,name:character.name};
+ for(const x of [-.39,.39]){const pivot=new THREE.Group();pivot.position.set(x,1.34,0);root.add(pivot);const sleeve=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.3,5,10),shirt);sleeve.position.y=-.13;pivot.add(sleeve);const forearm=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.25,5,10),skin);forearm.position.set(0,-.37,.015);pivot.add(forearm);const hand=new THREE.Mesh(new THREE.SphereGeometry(.09,12,10),skin);hand.position.set(0,-.54,.02);pivot.add(hand);arms.push(pivot)}
+ for(const x of [-.16,.16]){const pivot=new THREE.Group();pivot.position.set(x,.82,0);root.add(pivot);const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.115,.48,6,10),pants);leg.position.y=-.29;pivot.add(leg);const shoe=new THREE.Mesh(new THREE.BoxGeometry(.22,.12,.36),material("#20283a"));shoe.position.set(0,-.57,.08);pivot.add(shoe);legs.push(pivot)}
+ root.userData={arms,legs,head:headPivot,phase:index*.73,name:character.name,role:character.role,action:"idle",start:new THREE.Vector3(),target:new THREE.Vector3(),actionAt:0};
  return root;
 }
+function makeMarket(){
+ const wood=material("#805334"),cream=material("#f0d9a8"),red=material("#d65f57"),green=material("#5b9d62"),dark=material("#33445a");
+ const stall=new THREE.Group();scene.add(stall);
+ const counter=new THREE.Mesh(new THREE.BoxGeometry(3.3,.85,.9),wood);counter.position.set(0,.45,-2);stall.add(counter);
+ const top=new THREE.Mesh(new THREE.BoxGeometry(3.6,.12,1.15),cream);top.position.set(0,.94,-2);stall.add(top);
+ for(let x of [-1.65,1.65]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,2.1,12),dark);post.position.set(x,1.85,-2.35);stall.add(post)}
+ const canopy=new THREE.Mesh(new THREE.BoxGeometry(3.8,.18,1.45),red);canopy.position.set(0,2.85,-2.35);stall.add(canopy);
+ for(let x=-1.4;x<=1.41;x+=.7){const fruit=new THREE.Mesh(new THREE.SphereGeometry(.22,16,12),material(x>0? "#e5a83b":"#4c9b55"));fruit.position.set(x,1.2,-1.75);fruit.scale.set(1,.9,1);stall.add(fruit)}
+ const sign=new THREE.Mesh(new THREE.BoxGeometry(1.45,.42,.08),material("#fff0ce"));sign.position.set(0,2.35,-2.2);stall.add(sign);
+ const house=new THREE.Group();scene.add(house);
+ const building=new THREE.Mesh(new THREE.BoxGeometry(3.4,2.5,.35),cream);building.position.set(-4,1.25,-4);house.add(building);
+ const roof=new THREE.Mesh(new THREE.ConeGeometry(2.5,.95,4),material("#a75b50"));roof.position.set(-4,3,-4);roof.rotation.y=Math.PI/4;house.add(roof);
+ const door=new THREE.Mesh(new THREE.BoxGeometry(.7,1.35,.08),wood);door.position.set(-4,.68,-3.78);house.add(door);
+ for(let x of [-4.9,-3.1]){const win=new THREE.Mesh(new THREE.BoxGeometry(.65,.65,.08),material("#77b8d0"));win.position.set(x,1.65,-3.78);house.add(win)}
+}
+makeMarket();
 function arrangeActors(){
  actors.forEach((actor,i)=>{const spacing=Math.min(1.45,8/Math.max(actors.length-1,1));actor.position.x=(i-(actors.length-1)/2)*spacing;});
  camera.position.z=Math.max(8,Math.min(23,8+actors.length*.35));camera.lookAt(0,1,0);
@@ -51,7 +71,30 @@ function renderCast(){
 }
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 new ResizeObserver(resize).observe(stage);resize();
-function loop(){requestAnimationFrame(loop);const t=clock.getElapsedTime();if(playing){actors.forEach((actor,i)=>{const p=actor.userData,phase=t*2.5+p.phase;actor.position.y=Math.abs(Math.sin(phase))*.045;actor.rotation.y=Math.sin(t*.8+i)*.12;p.head.rotation.y=Math.sin(t*1.3+i)*.18;p.arms.forEach((arm,j)=>arm.rotation.z=Math.sin(phase+j*Math.PI)*.28);p.legs.forEach((leg,j)=>leg.rotation.x=Math.sin(phase+j*Math.PI)*.18)})}renderer.render(scene,camera)}
+function loop(){
+ requestAnimationFrame(loop);const t=clock.getElapsedTime();
+ if(playing)actors.forEach((actor,i)=>{
+  const p=actor.userData,phase=t*7+p.phase;
+  if(p.action==="walk"||p.action==="approach"){
+   const duration=2.4,progress=Math.min(1,(t-p.actionAt)/duration);
+   actor.position.lerpVectors(p.start,p.target,progress);
+   actor.rotation.y=Math.atan2(p.target.x-p.start.x,p.target.z-p.start.z);
+   if(progress>=1)p.action="idle";
+   p.legs[0].rotation.x=Math.sin(phase)*.72*(progress<1?1:0);
+   p.legs[1].rotation.x=-Math.sin(phase)*.72*(progress<1?1:0);
+   p.arms[0].rotation.x=-Math.sin(phase)*.4;p.arms[1].rotation.x=Math.sin(phase)*.4;
+  }else{
+   actor.position.y=Math.abs(Math.sin(t*2.2+p.phase))*.025;
+   p.legs.forEach(l=>l.rotation.x*=.78);
+   p.arms.forEach((a,j)=>{a.rotation.x*=.8;a.rotation.z*=.8});
+  }
+  if(p.action==="wave"){p.arms[1].rotation.z=-1.7+Math.sin(t*9)*.3}
+  if(p.action==="talk"||p.action==="explain"){p.arms[0].rotation.z=.7+Math.sin(t*5)*.2;p.arms[1].rotation.z=-.7-Math.sin(t*5)*.2;p.head.rotation.x=Math.sin(t*4)*.035}
+  if(p.action==="nod"){p.head.rotation.x=Math.sin(t*8)*.13}
+  if(p.action==="idle"){p.head.rotation.y=Math.sin(t*.8+i)*.08}
+ });
+ renderer.render(scene,camera)
+}
 loop();
 const dialog=$("characterDialog");
 $("add").onclick=()=>{ $("charName").value="";$("charDescription").value="";$("referenceImage").value="";dialog.showModal() };
@@ -123,3 +166,14 @@ $("plan").onclick=async()=>{
  finally{$("plan").disabled=false;$("plan").textContent="✦ Generate AI story plan"}
 };
 document.querySelectorAll(".mode").forEach(button=>button.addEventListener("click",()=>{document.querySelectorAll(".mode").forEach(x=>x.classList.remove("active"));button.classList.add("active");const label=button.innerText.toLowerCase();if(label.includes("narrated"))$("narration").scrollIntoView({behavior:"smooth"});else $("prompt").focus()}));
+
+let selectedActor=0;
+$("cast").addEventListener("click",event=>{const card=event.target.closest(".character");if(!card)return;selectedActor=[...$("cast").children].indexOf(card);[...$("cast").children].forEach((el,i)=>el.classList.toggle("selected",i===selectedActor));$("sceneaction").textContent=cast[selectedActor]?.name+" selected · choose an action below";});
+document.querySelectorAll("[data-action]").forEach(button=>button.addEventListener("click",()=>{
+ const actor=actors[selectedActor];if(!actor)return;const p=actor.userData,now=clock.getElapsedTime(),action=button.dataset.action;
+ p.action=action;p.actionAt=now;p.start.copy(actor.position);
+ if(action==="walk"){p.target.set(actor.position.x<0?2.1:-2.1,0,actor.position.z)}
+ else if(action==="approach"){p.target.set(.3,0,.15)}
+ else p.target.copy(actor.position);
+ $("sceneaction").textContent=p.name+" · "+({walk:"walking across the market",wave:"waving hello",talk:"explaining a product",nod:"nodding in response",approach:"approaching the market stall"}[action]);
+}));
