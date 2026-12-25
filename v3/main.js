@@ -4,11 +4,11 @@ const canvas=$("view"),stage=canvas.parentElement;
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));
 renderer.outputColorSpace=THREE.SRGBColorSpace;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-const scene=new THREE.Scene();scene.background=new THREE.Color("#a8c8ee");scene.fog=new THREE.Fog("#a8c8ee",14,36);
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;
+const scene=new THREE.Scene();scene.background=new THREE.Color("#a8c8ee");scene.fog=new THREE.Fog("#a8c8ee",24,62);
 const camera=new THREE.PerspectiveCamera(38,1,.1,100);camera.position.set(0,3.5,11);camera.lookAt(0,1,0);
 scene.add(new THREE.HemisphereLight(0xffffff,0x52617b,2));
-const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-4,8,5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-6,11,7);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-16;sun.shadow.camera.right=16;sun.shadow.camera.top=16;sun.shadow.camera.bottom=-16;sun.shadow.bias=-0.00015;scene.add(sun);
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({color:"#6eaa79"}));floor.rotation.x=-Math.PI/2;floor.position.y=-.05;scene.add(floor);
 const group=new THREE.Group();scene.add(group);
 let actors=[],playing=true,clock=new THREE.Clock(),objectUrls=[],effectObjects=[];
@@ -91,6 +91,51 @@ function makeMarket(promptText="market"){
  }else{
   add(new THREE.BoxGeometry(3.4,2.5,.35),wall,-4,1.25,-4);const r=add(new THREE.ConeGeometry(2.5,.95,4),roof,-4,3,-4);r.rotation.y=Math.PI/4;add(new THREE.BoxGeometry(.7,1.35,.08),"#805334",-4,.68,-3.78);
  }
+ // Cinematic depth layers, soft clouds and detailed set dressing.
+ if(kind!=="space"){
+  for(let i=0;i<7;i++){
+   const hx=-13+i*4.3;
+   add(new THREE.SphereGeometry(2.8,18,12),kind==="forest"?"#789b79":"#8da9a2",hx,-.3,-17,1.8,.72,1);
+  }
+  for(let i=0;i<5;i++){
+   const cx=-10+i*5.2,cy=5.8+(i%2)*1.1,cz=-18-(i%3);
+   const cloud=add(new THREE.SphereGeometry(.72,16,12),"#f7fbff",cx,cy,cz,1.6,.52,.72);
+   add(new THREE.SphereGeometry(.56,16,12),"#ffffff",cx-.65,cy-.08,cz,1.1,.55,.8);
+   add(new THREE.SphereGeometry(.55,16,12),"#eef5ff",cx+.62,cy-.1,cz,1.12,.5,.8);
+  }
+ }
+ if(kind==="town"||kind==="market"||kind==="school"||kind==="home"){
+  // Windows, frames, doors and balconies make the buildings read as real cartoon homes.
+  for(let b=0;b<5;b++){
+   const bx=-9+b*4.5,h=2.3+(b%3)*.65;
+   for(const wx of [-.82,.82]){
+    add(new THREE.BoxGeometry(.62,.7,.09),"#f7e7bd",bx+wx,1.25,-7.69);
+    add(new THREE.BoxGeometry(.045,.72,.11),"#765b4b",bx+wx,1.25,-7.62);
+    add(new THREE.BoxGeometry(.66,.045,.11),"#765b4b",bx+wx,1.25,-7.62);
+   }
+   add(new THREE.BoxGeometry(.72,1.15,.12),"#76513b",bx,h*.38,-7.65);
+   add(new THREE.BoxGeometry(.82,.12,.18),"#d7b88d",bx,h*.38+.6,-7.58);
+  }
+  // A curving village lane and garden beds in front of the houses.
+  add(new THREE.BoxGeometry(23,.035,2.6),kind==="school"?"#aab3b5":"#c2b7a2",0,.015,1.8);
+  add(new THREE.BoxGeometry(23,.045,.22),"#e8dfcc",0,.04,.48);
+  for(let i=0;i<12;i++){
+   const px=-10+i*1.8;
+   add(new THREE.SphereGeometry(.22,12,10),["#e8a0a0","#f0d27c","#c5a3e8"][i%3],px,.42,.15,.9,.75,.9);
+   add(new THREE.CylinderGeometry(.035,.05,.38,8),"#4f8753",px,.2,.15);
+  }
+ }
+ if(kind==="forest"||kind==="beach"){
+  for(let i=0;i<18;i++){
+   const px=-11+(i*13%22),pz=-2-(i%5)*2.1;
+   if(kind==="forest"){
+    add(new THREE.CylinderGeometry(.07,.12,.8,8),"#765038",px,.4,pz);
+    add(new THREE.SphereGeometry(.34,12,10),"#a5c96d",px,.92,pz,1.3,.75,1.1);
+   }else{
+    add(new THREE.SphereGeometry(.13,10,8),"#fff4d5",px,.12,pz,1.8,.25,1);
+   }
+  }
+ }
  for(const x of [-8,8]){add(new THREE.CylinderGeometry(.045,.06,2.4,10),"#3a4658",x,1.2,-1);add(new THREE.SphereGeometry(.16,12,10),"#ffe5a2",x,2.45,-1);}
  if(kind!=="space"&&kind!=="beach"&&kind!=="forest"){for(const x of [-7,7]){add(new THREE.CylinderGeometry(.12,.16,1.1,10),"#765038",x,.55,-3);add(new THREE.SphereGeometry(.85,18,14),"#4e9959",x,1.65,-3);}}
 }
@@ -110,7 +155,7 @@ function renderCast(){
   const role=document.createElement("small");role.textContent=character.role+" · original preview";
   meta.append(name,role);card.append(avatar,meta);$("cast").append(card);
  });
- group.clear();actors=cast.map((character,i)=>{const actor=makeActor(character,i);group.add(actor);return actor});arrangeActors();
+ group.traverse(o=>{if(o.isMesh){o.geometry?.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material?.dispose();}});group.clear();actors=cast.map((character,i)=>{const actor=makeActor(character,i);group.add(actor);return actor});arrangeActors();
 }
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 new ResizeObserver(resize).observe(stage);resize();
@@ -185,7 +230,7 @@ function updateEffects(t){
   attr.needsUpdate=true;points.material.opacity=Math.max(0,1-age/1.35);return true;
  });
 }
-function directAction(actor,action,targetX){const p=actor.userData,now=clock.getElapsedTime();p.action=action;p.actionAt=now;p.start.copy(actor.position);p.target.set(targetX??actor.position.x,0,actor.position.z);}
+function directAction(actor,action,targetX,targetZ){const p=actor.userData,now=clock.getElapsedTime();p.action=action;p.actionAt=now;p.start.copy(actor.position);p.target.set(targetX??actor.position.x,0,targetZ??actor.position.z);}
 function startDirector(){if(!actors.length)return;clock.start();directorStartedAt=clock.getElapsedTime();lastBeat=-1;directorOn=true;playing=true;window.speechSynthesis?.cancel();$("sceneaction").textContent="Auto Director is staging the story…";}
 function normalizeAction(value){
  const v=String(value||"").toLowerCase();
@@ -235,19 +280,26 @@ function directorUpdate(t){
  let lead=0;
  if(s.dialogue?.character){const found=actors.findIndex(a=>a.userData.name.toLowerCase()===String(s.dialogue.character).toLowerCase());if(found>=0)lead=found;}
  else if(blocking.length){const found=actors.findIndex(a=>a.userData.name.toLowerCase()===String(blocking[0].character).toLowerCase());if(found>=0)lead=found;}
- actors.forEach((actor,i)=>{
-  const name=actor.userData.name;
+ // Collision-safe staging: every visible character receives a unique lane.
+ const visibleActors=actors.filter(a=>participants.some(n=>String(n).toLowerCase()===a.userData.name.toLowerCase()));
+ const gap=visibleActors.length>5?1.38:1.58;
+ const spread=(visibleActors.length-1)*gap;
+ const stageScale=visibleActors.length>6?Math.min(1,8.8/spread):1;
+ visibleActors.forEach((actor,slotIndex)=>{
+  const i=actors.indexOf(actor),name=actor.userData.name;
   const block=blocking.find(b=>String(b.character||"").toLowerCase()===name.toLowerCase());
-  const present=participants.some(n=>String(n).toLowerCase()===name.toLowerCase());
-  if(!present){actor.visible=false;directAction(actor,"idle",actor.position.x);return;}
   actor.visible=true;
-  const slot=block?.position||["left","center","right"][i%3];
-  const x=positionFor(slot,i,participants.length);
+  const x=(slotIndex-(visibleActors.length-1)/2)*gap*stageScale;
+  const preferred=String(block?.position||"").toLowerCase();
+  const z=preferred==="foreground"?1.05:preferred==="background"?-1.05:(slotIndex%2===0?.12:-.28);
   const action=normalizeAction(block?.action||(i===lead?(s.action||"talk"):"react"));
-  directAction(actor,action,x);
-  actor.position.z=slot==="foreground"?1.1:slot==="background"?-1.3:0;
-  actor.rotation.y=x<actor.position.x?-.28:x>actor.position.x?.28:0;
+  directAction(actor,action,x,z);
+  actor.rotation.z=0;
+  actor.rotation.y=x<actor.position.x?-.22:x>actor.position.x?.22:0;
  });
+ actors.forEach(actor=>{if(!visibleActors.includes(actor)){actor.visible=false;directAction(actor,"idle",actor.position.x,actor.position.z);}});
+ camera.position.z=Math.max(8.8,Math.min(18,8.8+visibleActors.length*.42));
+ camera.lookAt(0,1,0);
  if(Array.isArray(s.effects)){const source=actors[lead]||actors[0];s.effects.filter(e=>e!=="none").forEach(type=>spawnEffect(String(type),source.position));}
  $("sceneaction").textContent=(s.environment||"New location")+" · "+(s.mood||"cinematic")+" · "+participants.join(", ");
  const spoken=s.dialogue?.line||line;
