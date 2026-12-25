@@ -255,7 +255,7 @@ function directorUpdate(t){
   window.speechSynthesis.cancel();
   const u=new SpeechSynthesisUtterance(spoken);
   const lang={English:"en-US",Urdu:"ur-PK",Hindi:"hi-IN",Malay:"ms-MY",Arabic:"ar-SA",Spanish:"es-ES",French:"fr-FR",Indonesian:"id-ID"}[$("language").value]||"en-US";
-  u.lang=lang;u.rate=1.02;window.speechSynthesis.speak(u);
+  u.lang=lang;u.rate=1.02;u.pitch=.88+(lead%4)*.12;window.speechSynthesis.speak(u);
  }
 }
 $("play").onclick=()=>startDirector();
@@ -302,13 +302,13 @@ $("plan").onclick=async()=>{
  try{
   const response=await fetch(STORY_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt,language:$("language").value,sceneCount:Number($("sceneCount").value)||4,style:$("style").value})});
   const data=await response.json();if(!response.ok)throw new Error(data.error||"Story service unavailable");
-  if(!data.story||!Array.isArray(data.scenes))throw new Error("The story service returned an incomplete plan.");
+  if(!data.story||!Array.isArray(data.characters)||data.characters.length<2||!Array.isArray(data.scenes)||data.scenes.length<6)throw new Error("The story director returned an incomplete film plan. Please generate again.");
   generatedScenes=data.scenes;
   if(Array.isArray(data.characters)&&data.characters.length){cast=data.characters.map(c=>({...c,description:c.personality,color:c.appearance?.outfitColor}));renderCast();}
   makeMarket(prompt);
   $("narrationText").value=data.story;
   $("storyboard").replaceChildren();
-  data.scenes.forEach((s,i)=>{const card=document.createElement("article");card.className="sceneCard";const title=document.createElement("b");title.textContent=String(i+1).padStart(2,"0")+" · "+s.title;const p=document.createElement("p");p.textContent=s.text;card.append(title,p);$("storyboard").append(card)});
+  data.scenes.forEach((s,i)=>{const card=document.createElement("article");card.className="sceneCard";const title=document.createElement("b");title.textContent=String(i+1).padStart(2,"0")+" · "+s.title;const p=document.createElement("p");p.textContent=s.text;const meta=document.createElement("small");meta.textContent=(s.environment||"Location")+" · "+(s.shot||"wide")+" shot · "+(s.mood||"cinematic");card.append(title,p,meta);$("storyboard").append(card)});
   $("sceneTotal")?.replaceChildren(document.createTextNode(String(data.scenes.length).padStart(2,"0")));
   $("scenetitle").textContent=data.scenes[0]?.title||"Your cartoon";
   $("sceneaction").textContent=data.scenes[0]?.text||"AI story plan ready";
