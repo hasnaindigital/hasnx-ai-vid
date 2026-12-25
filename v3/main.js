@@ -161,30 +161,75 @@ $("characterForm").addEventListener("submit",event=>{
 });
 function directAction(actor,action,targetX){const p=actor.userData,now=clock.getElapsedTime();p.action=action;p.actionAt=now;p.start.copy(actor.position);p.target.set(targetX??actor.position.x,0,actor.position.z);}
 function startDirector(){if(!actors.length)return;clock.start();directorStartedAt=clock.getElapsedTime();lastBeat=-1;directorOn=true;playing=true;window.speechSynthesis?.cancel();$("sceneaction").textContent="Auto Director is staging the story…";}
+function normalizeAction(value){
+ const v=String(value||"").toLowerCase();
+ if(/splash|swim/.test(v))return "splash";
+ if(/fall|trip|slip/.test(v))return "fall";
+ if(/jump|leap/.test(v))return "jump";
+ if(/run|chase|rush/.test(v))return "run";
+ if(/walk|enter|arrive|approach|leave|move/.test(v))return "walk";
+ if(/wave|welcome|greet/.test(v))return "wave";
+ if(/laugh|joke|giggle/.test(v))return "laugh";
+ if(/dance/.test(v))return "dance";
+ if(/point|show/.test(v))return "point";
+ if(/think|wonder|confus|question/.test(v))return "think";
+ if(/explain|teach|tell|answer|speak|ask|talk/.test(v))return "talk";
+ if(/celebrate|cheer|win/.test(v))return "cheer";
+ if(/nod|listen/.test(v))return "nod";
+ if(/react|surprise|shock/.test(v))return "react";
+ return "idle";
+}
+function positionFor(label,index,total){
+ const map={left:-2.7,center:0,right:2.7,foreground:1.4,background:-1.5};
+ const x=map[String(label||"").toLowerCase()];
+ return Number.isFinite(x)?x:(index-(total-1)/2)*1.5;
+}
 function directorUpdate(t){
- if(!directorOn||!actors.length)return;
- const scenes=generatedScenes.length?generatedScenes:[{title:"Arrival",text:"The friends walk into the lively town and look around."},{title:"A question",text:"One friend asks a question while the others listen."},{title:"An explanation",text:"The shopkeeper explains with expressive hand gestures."},{title:"A funny surprise",text:"Everyone reacts, laughs and celebrates."}];
- const beat=Math.floor((t-directorStartedAt)/5.8);
+ if(!directorOn||!actors.length||!generatedScenes.length)return;
+ const elapsed=t-directorStartedAt;
+ let beat=0,acc=0;
+ for(let i=0;i<generatedScenes.length;i++){
+  const duration=Number(generatedScenes[i].seconds)||5.5;
+  if(elapsed<acc+duration){beat=i;break;}
+  acc+=duration;
+  if(i===generatedScenes.length-1)beat=generatedScenes.length;
+ }
  if(beat===lastBeat)return;
- if(beat>=scenes.length){directorOn=false;$("sceneaction").textContent="Preview complete · press Play to watch again";return;}
+ if(beat>=generatedScenes.length){directorOn=false;$("sceneaction").textContent="Film preview complete · replay to watch again";return;}
  lastBeat=beat;
- const s=scenes[beat],line=String(s.text||s.description||""),lower=line.toLowerCase();
- makeMarket(line+" "+(s.title||""));
- camera.position.x=Math.sin(beat*.9)*.7;camera.position.y=3.5+(beat%2)*.18;camera.lookAt(0,1,0);
+ const s=generatedScenes[beat],line=String(s.text||s.action||"");
+ const environment=String(s.environment||line+" "+(s.title||""));
+ makeMarket(environment+" "+line);
+ const shots={wide:[0,4.2,12],medium:[0,3.2,8.8],"close-up":[0,2.7,6.2],"over-shoulder":[2.6,3.2,7.8],"low-angle":[0,2.1,9],tracking:[-3,3.3,9],overhead:[0,10,7]};
+ const cp=shots[String(s.shot||"wide").toLowerCase()]||shots.wide;
+ camera.position.set(cp[0]+Math.sin(beat*.8)*.3,cp[1],cp[2]);camera.lookAt(0,1,0);
  $("scenetitle").textContent=s.title||("Scene "+(beat+1));
- const roleWords=["salesman","shopkeeper","teacher","doctor","guide","host","customer","visitor","friend","hero"];
- let speakerIndex=actors.findIndex(a=>{const role=(a.userData.role+" "+a.userData.name).toLowerCase();if(lower.includes(a.userData.name.toLowerCase()))return true;if(/sales|shop|vendor|seller/.test(role)&&/salesman|shopkeeper|vendor|seller|shop/.test(lower))return true;if(/customer|visitor|guest/.test(role)&&/customer|visitor|guest|buyer/.test(lower))return true;if(/teacher|student/.test(role)&&/teacher|student|class/.test(lower))return true;return roleWords.some(w=>role.includes(w)&&lower.includes(w));});
- if(speakerIndex<0)speakerIndex=beat%actors.length;
- const action=/run|chase|rush/.test(lower)?"run":/walk|enter|arrive|approach|leave/.test(lower)?"walk":/wave|welcome|greet|hello/.test(lower)?"wave":/laugh|joke|funny|giggle/.test(lower)?"laugh":/point|show|present/.test(lower)?"point":/think|wonder|confus|question|curious/.test(lower)?"think":/explain|teach|describe|tell|answer|say|speak|ask/.test(lower)?"talk":/celebrate|cheer|win|excited/.test(lower)?"cheer":"react";
+ const blocking=Array.isArray(s.blocking)?s.blocking:[];
+ const participants=Array.isArray(s.participants)&&s.participants.length?s.participants:actors.map(a=>a.userData.name);
+ let lead=0;
+ if(s.dialogue?.character){const found=actors.findIndex(a=>a.userData.name.toLowerCase()===String(s.dialogue.character).toLowerCase());if(found>=0)lead=found;}
+ else if(blocking.length){const found=actors.findIndex(a=>a.userData.name.toLowerCase()===String(blocking[0].character).toLowerCase());if(found>=0)lead=found;}
  actors.forEach((actor,i)=>{
-  if(i===speakerIndex){directAction(actor,action,[-1.8,-.6,.7,1.7][beat%4]);}
-  else if(/listen|watch|hear|question|explain|answer/.test(lower)){directAction(actor,i%2===0?"think":"nod",actor.position.x);}
-  else if(/laugh|funny|surprise|shock|wow/.test(lower)){directAction(actor,"laugh",actor.position.x);}
-  else if(/walk|enter|arrive|travel|journey/.test(lower)){directAction(actor,"walk",actor.position.x+(i%2?-.55:.55));}
-  else{directAction(actor,i%2===0?"react":"idle",actor.position.x);}
+  const name=actor.userData.name;
+  const block=blocking.find(b=>String(b.character||"").toLowerCase()===name.toLowerCase());
+  const present=participants.some(n=>String(n).toLowerCase()===name.toLowerCase());
+  if(!present){actor.visible=false;directAction(actor,"idle",actor.position.x);return;}
+  actor.visible=true;
+  const slot=block?.position||["left","center","right"][i%3];
+  const x=positionFor(slot,i,participants.length);
+  const action=normalizeAction(block?.action||(i===lead?(s.action||"talk"):"react"));
+  directAction(actor,action,x);
+  actor.position.z=slot==="foreground"?1.1:slot==="background"?-1.3:0;
+  actor.rotation.y=x<actor.position.x?-.28:x>actor.position.x?.28:0;
  });
- $("sceneaction").textContent=actors[speakerIndex].userData.name+" leads · other characters listen and react";
- if(line&&"speechSynthesis" in window){window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(line);const lang={English:"en-US",Urdu:"ur-PK",Hindi:"hi-IN",Malay:"ms-MY",Arabic:"ar-SA",Spanish:"es-ES",French:"fr-FR",Indonesian:"id-ID"}[$("language").value]||"en-US";u.lang=lang;u.rate=1.02;window.speechSynthesis.speak(u);}
+ $("sceneaction").textContent=(s.environment||"New location")+" · "+(s.mood||"cinematic")+" · "+participants.join(", ");
+ const spoken=s.dialogue?.line||line;
+ if(spoken&&"speechSynthesis" in window){
+  window.speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(spoken);
+  const lang={English:"en-US",Urdu:"ur-PK",Hindi:"hi-IN",Malay:"ms-MY",Arabic:"ar-SA",Spanish:"es-ES",French:"fr-FR",Indonesian:"id-ID"}[$("language").value]||"en-US";
+  u.lang=lang;u.rate=1.02;window.speechSynthesis.speak(u);
+ }
 }
 $("play").onclick=()=>startDirector();
 $("pause").onclick=()=>{playing=false;directorOn=false;window.speechSynthesis?.pause();$("sceneaction").textContent="Preview paused"};
