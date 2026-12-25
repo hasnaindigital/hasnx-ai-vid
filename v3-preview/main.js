@@ -10,7 +10,7 @@ const camera=new THREE.PerspectiveCamera(38,1,.1,100);camera.position.set(0,3.5,
 scene.add(new THREE.HemisphereLight(0xf2f6ff,0x485344,1.65));
 const fillLight=new THREE.DirectionalLight(0xd7e7ff,.8);fillLight.position.set(7,5,-5);scene.add(fillLight);
 const sun=new THREE.DirectionalLight(0xffedcf,2.0);sun.position.set(-6,11,7);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-16;sun.shadow.camera.right=16;sun.shadow.camera.top=16;sun.shadow.camera.bottom=-16;sun.shadow.bias=-0.00015;scene.add(sun);
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(100,100),texturedMaterial("#6eaa79",.98));floor.rotation.x=-Math.PI/2;floor.position.y=-.05;scene.add(floor);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(100,100),material("#6eaa79"));floor.rotation.x=-Math.PI/2;floor.position.y=-.05;scene.add(floor);
 const group=new THREE.Group();scene.add(group);
 let actors=[],playing=true,clock=new THREE.Clock(),objectUrls=[],effectObjects=[];
 const starter=[
