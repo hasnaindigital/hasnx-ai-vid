@@ -21,11 +21,15 @@ let cast=[...starter];
 function material(color){return new THREE.MeshStandardMaterial({color,roughness:.72})}
 function makeActor(character,index){
  const root=new THREE.Group(),shirt=material(character.color||"#8b79ff"),skin=material("#d9a17e"),pants=material(index%2?"#253957":"#34445f"),hairMat=material(index%2?"#241b18":"#34251f");
- const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.31,.52,7,14),shirt);torso.position.y=1.12;root.add(torso);
+ const profiles=[{scale:1.04,skin:"#d9a17e",pants:"#34445f",hair:"#34251f",style:"confident"},{scale:.96,skin:"#e8b894",pants:"#263d56",hair:"#241b18",style:"curious"},{scale:1.08,skin:"#b97855",pants:"#3b344d",hair:"#211b20",style:"expressive"},{scale:.92,skin:"#c98d6b",pants:"#314a3f",hair:"#493024",style:"shy"}];const profile=profiles[index%profiles.length];skin.color.set(profile.skin);pants.color.set(profile.pants);hairMat.color.set(profile.hair);root.scale.setScalar(profile.scale);
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(index===2?.35:.31,index===2?.58:.52,7,14),shirt);torso.position.y=1.12;root.add(torso);
  const neck=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,.16,12),skin);neck.position.y=1.48;root.add(neck);
  const headPivot=new THREE.Group();headPivot.position.y=1.66;root.add(headPivot);
  const head=new THREE.Mesh(new THREE.SphereGeometry(.32,24,20),skin);head.scale.set(1,1.08,.92);headPivot.add(head);
- const hair=new THREE.Mesh(new THREE.SphereGeometry(.335,20,16,0,Math.PI*2,0,Math.PI*.62),hairMat);hair.position.y=.1;headPivot.add(hair);
+ const hair=new THREE.Mesh(new THREE.SphereGeometry(.335,20,16,0,Math.PI*2,0,index===1?Math.PI*.85:Math.PI*.62),hairMat);hair.position.y=.1;headPivot.add(hair);
+ if(index===1){for(const [x,y,z] of [[-.2,.22,.03],[0,.27,.02],[.2,.22,.03]]){const curl=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),hairMat);curl.position.set(x,y,z);headPivot.add(curl)}const glassesMat=material("#27364b");for(const x of [-.115,.115]){const rim=new THREE.Mesh(new THREE.TorusGeometry(.075,.012,6,18),glassesMat);rim.position.set(x,.015,.29);headPivot.add(rim)}const bridge=new THREE.Mesh(new THREE.BoxGeometry(.07,.012,.012),glassesMat);bridge.position.set(0,.015,.3);headPivot.add(bridge)}
+ if(index===2){const cap=new THREE.Mesh(new THREE.SphereGeometry(.35,18,12,0,Math.PI*2,0,Math.PI*.38),material("#493b76"));cap.position.y=.19;headPivot.add(cap);const brim=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.035,20),material("#493b76"));brim.position.set(0,.15,.12);headPivot.add(brim)}
+ if(index===3){const tuft=new THREE.Mesh(new THREE.ConeGeometry(.12,.28,8),hairMat);tuft.position.set(.12,.36,0);tuft.rotation.z=-.35;headPivot.add(tuft)}
  const ears=[];for(const x of [-.31,.31]){const ear=new THREE.Mesh(new THREE.SphereGeometry(.075,12,10),skin);ear.position.set(x,-.02,0);headPivot.add(ear);ears.push(ear)}
  for(const x of [-.115,.115]){const eyeWhite=new THREE.Mesh(new THREE.SphereGeometry(.055,12,10),material("#fffaf0"));eyeWhite.position.set(x,.015,.285);headPivot.add(eyeWhite);const pupil=new THREE.Mesh(new THREE.SphereGeometry(.026,10,8),material("#182337"));pupil.position.set(x,.012,.331);headPivot.add(pupil)}
  const nose=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),skin);nose.position.set(0,-.055,.31);headPivot.add(nose);
@@ -33,7 +37,7 @@ function makeActor(character,index){
  const arms=[],legs=[];
  for(const x of [-.39,.39]){const pivot=new THREE.Group();pivot.position.set(x,1.34,0);root.add(pivot);const sleeve=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.3,5,10),shirt);sleeve.position.y=-.13;pivot.add(sleeve);const forearm=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.25,5,10),skin);forearm.position.set(0,-.37,.015);pivot.add(forearm);const hand=new THREE.Mesh(new THREE.SphereGeometry(.09,12,10),skin);hand.position.set(0,-.54,.02);pivot.add(hand);arms.push(pivot)}
  for(const x of [-.16,.16]){const pivot=new THREE.Group();pivot.position.set(x,.82,0);root.add(pivot);const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.115,.48,6,10),pants);leg.position.y=-.29;pivot.add(leg);const shoe=new THREE.Mesh(new THREE.BoxGeometry(.22,.12,.36),material("#20283a"));shoe.position.set(0,-.57,.08);pivot.add(shoe);legs.push(pivot)}
- root.userData={arms,legs,head:headPivot,phase:index*.73,name:character.name,role:character.role,action:"idle",start:new THREE.Vector3(),target:new THREE.Vector3(),actionAt:0};
+ root.userData={arms,legs,head:headPivot,phase:index*.73,name:character.name,role:character.role,style:profile.style,action:"idle",start:new THREE.Vector3(),target:new THREE.Vector3(),actionAt:0};
  return root;
 }
 function makeMarket(){
@@ -74,8 +78,9 @@ function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSiz
 new ResizeObserver(resize).observe(stage);resize();
 function loop(){
  requestAnimationFrame(loop);const t=clock.getElapsedTime();
+ if(playing)directorUpdate(t);
  if(playing)actors.forEach((actor,i)=>{
-  const p=actor.userData,phase=t*7+p.phase;
+  const p=actor.userData,phase=t*(p.style==="confident"?6.2:p.style==="curious"?7.8:p.style==="expressive"?8.4:5.6)+p.phase;
   if(p.action==="walk"||p.action==="approach"){
    const duration=2.4,progress=Math.min(1,(t-p.actionAt)/duration);
    actor.position.lerpVectors(p.start,p.target,progress);
@@ -92,7 +97,9 @@ function loop(){
   if(p.action==="wave"){p.arms[1].rotation.z=-1.7+Math.sin(t*9)*.3}
   if(p.action==="talk"||p.action==="explain"){p.arms[0].rotation.z=.7+Math.sin(t*5)*.2;p.arms[1].rotation.z=-.7-Math.sin(t*5)*.2;p.head.rotation.x=Math.sin(t*4)*.035}
   if(p.action==="nod"){p.head.rotation.x=Math.sin(t*8)*.13}
-  if(p.action==="idle"){p.head.rotation.y=Math.sin(t*.8+i)*.08}
+  if(p.action==="idle"){p.head.rotation.y=Math.sin(t*(p.style==="curious"?1.5:.8)+i)*.08;p.head.rotation.x=Math.sin(t*.9+p.phase)*.025}
+  if(p.style==="expressive"&&p.action==="talk"){p.arms[1].rotation.z=-1.05-Math.sin(t*7)*.32}
+  if(p.style==="shy"&&p.action==="nod"){p.head.rotation.x=Math.sin(t*5)*.08}
  });
  renderer.render(scene,camera)
 }
@@ -110,9 +117,13 @@ $("characterForm").addEventListener("submit",event=>{
  $("planstatus").textContent=name+" added to your cast. "+cast.length+" characters are now in this project.";
  $("sceneaction").textContent=cast.length+" cast members · live procedural 3D preview";
 });
-$("play").onclick=()=>{playing=true;clock.start();$("sceneaction").textContent="Preview playing · character idle motion"};
-$("pause").onclick=()=>{playing=false;$("sceneaction").textContent="Preview paused"};
-$("reset").onclick=()=>{clock.start();playing=true;camera.position.set(0,3.5,Math.max(8,Math.min(23,8+actors.length*.35)));camera.lookAt(0,1,0)};
+let directorOn=false,directorStartedAt=0,lastBeat=-1;
+function directAction(actor,action,targetX){const p=actor.userData,now=clock.getElapsedTime();p.action=action;p.actionAt=now;p.start.copy(actor.position);p.target.set(targetX??actor.position.x,0,actor.position.z);}
+function startDirector(){if(!actors.length)return;directorOn=true;directorStartedAt=clock.getElapsedTime();lastBeat=-1;playing=true;clock.start();window.speechSynthesis?.cancel();$("sceneaction").textContent="Auto Director is staging the story…";}
+function directorUpdate(t){if(!directorOn||!actors.length)return;const scenes=generatedScenes.length?generatedScenes:[{title:"Market arrival",text:"The friends walk into the lively market and look around."},{title:"A curious question",text:"The visitor asks about the giant watermelon while Zara reacts with curiosity."},{title:"A friendly explanation",text:"The salesman explains the offer with a cheerful gesture."},{title:"A funny surprise",text:"Everyone reacts, laughs and celebrates the funny mix-up."}];const beat=Math.floor((t-directorStartedAt)/5.2);if(beat===lastBeat)return;if(beat>=scenes.length){directorOn=false;$("sceneaction").textContent="Director finished this preview. Press Play to watch again.";return;}lastBeat=beat;const sceneBeat=scenes[beat],speaker=actors[beat%actors.length];$("scenetitle").textContent=sceneBeat.title||("Scene "+(beat+1));$("sceneaction").textContent=(speaker.userData.name||"Character")+" is leading · the cast is reacting naturally";actors.forEach((actor,i)=>{if(actor===speaker){directAction(actor,beat%3===0?"walk":"talk",[-1.5,0,1.5,0][beat%4]);}else{directAction(actor,i%2===0?"nod":"idle",actor.position.x);}});const line=sceneBeat.text||sceneBeat.description||"";if(line&&"speechSynthesis" in window){window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(line);const lang={English:"en-US",Urdu:"ur-PK",Hindi:"hi-IN",Malay:"ms-MY",Arabic:"ar-SA",Spanish:"es-ES",French:"fr-FR",Indonesian:"id-ID"}[$("language").value]||"en-US";u.lang=lang;u.rate=1.02;window.speechSynthesis.speak(u);}}
+$("play").onclick=()=>startDirector();
+$("pause").onclick=()=>{playing=false;directorOn=false;window.speechSynthesis?.pause();$("sceneaction").textContent="Preview paused"};
+$("reset").onclick=()=>{directorOn=false;window.speechSynthesis?.cancel();actors.forEach((a,i)=>{a.position.set((i-(actors.length-1)/2)*1.45,0,0);a.rotation.set(0,0,0);a.userData.action="idle"});camera.position.set(0,3.5,Math.max(8,Math.min(23,8+actors.length*.35)));camera.lookAt(0,1,0);clock.start();playing=true;$("sceneaction").textContent="Scene reset · press Play for automatic directing"};
 const beats=[["Arrival","The friends enter the lively market together."],["The request","Ayaan asks the shopkeeper about a giant watermelon."],["The mix-up","Zara misunderstands the price and reacts dramatically."],["The punchline","The shopkeeper and nearby customers laugh together."]];
 function renderBoard(){ $("storyboard").replaceChildren();beats.forEach((beat,i)=>{const card=document.createElement("article");card.className="sceneCard";const title=document.createElement("b");title.textContent=String(i+1).padStart(2,"0")+" · "+beat[0];const description=document.createElement("p");description.textContent=beat[1];card.append(title,description);$("storyboard").append(card)})}
 $("plan").onclick=()=>{$("scenetitle").textContent="Market friends";$("sceneaction").textContent="4-beat storyboard · "+cast.length+" characters";renderBoard();$("planstatus").textContent="Local storyboard preview created. The AI story director and scene-specific animation will be connected in upcoming milestones."};
@@ -162,19 +173,11 @@ $("plan").onclick=async()=>{
   $("sceneTotal")?.replaceChildren(document.createTextNode(String(data.scenes.length).padStart(2,"0")));
   $("scenetitle").textContent=data.scenes[0]?.title||"Your cartoon";
   $("sceneaction").textContent=data.scenes[0]?.text||"AI story plan ready";
-  $("planstatus").textContent="AI story plan created! Your narration script and "+data.scenes.length+" scenes are ready. Preview the narration below.";
+  $("planstatus").textContent="AI story plan created! "+data.scenes.length+" scenes are ready. Press Play preview — the scene director will choreograph the cast automatically.";
  }catch(error){$("planstatus").textContent="Could not generate the AI story: "+error.message+". Check the story service and try again."}
  finally{$("plan").disabled=false;$("plan").textContent="✦ Generate AI story plan"}
 };
 document.querySelectorAll(".mode").forEach(button=>button.addEventListener("click",()=>{document.querySelectorAll(".mode").forEach(x=>x.classList.remove("active"));button.classList.add("active");const label=button.innerText.toLowerCase();if(label.includes("narrated"))$("narration").scrollIntoView({behavior:"smooth"});else $("prompt").focus()}));
 
 let selectedActor=0;
-$("cast").addEventListener("click",event=>{const card=event.target.closest(".character");if(!card)return;selectedActor=[...$("cast").children].indexOf(card);[...$("cast").children].forEach((el,i)=>el.classList.toggle("selected",i===selectedActor));$("sceneaction").textContent=cast[selectedActor]?.name+" selected · choose an action below";});
-document.querySelectorAll("[data-action]").forEach(button=>button.addEventListener("click",()=>{
- const actor=actors[selectedActor];if(!actor)return;const p=actor.userData,now=clock.getElapsedTime(),action=button.dataset.action;
- p.action=action;p.actionAt=now;p.start.copy(actor.position);
- if(action==="walk"){p.target.set(actor.position.x<0?2.1:-2.1,0,actor.position.z)}
- else if(action==="approach"){p.target.set(.3,0,.15)}
- else p.target.copy(actor.position);
- $("sceneaction").textContent=p.name+" · "+({walk:"walking across the market",wave:"waving hello",talk:"explaining a product",nod:"nodding in response",approach:"approaching the market stall"}[action]);
-}));
+$("cast").addEventListener("click",event=>{const card=event.target.closest(".character");if(!card)return;selectedActor=[...$("cast").children].indexOf(card);[...$("cast").children].forEach((el,i)=>el.classList.toggle("selected",i===selectedActor));$("sceneaction").textContent=cast[selectedActor]?.name+" selected · unique personality and animation";});
