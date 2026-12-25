@@ -7,7 +7,8 @@ renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;
 const scene=new THREE.Scene();scene.background=new THREE.Color("#a8c8ee");scene.fog=new THREE.Fog("#a8c8ee",24,62);
 const camera=new THREE.PerspectiveCamera(38,1,.1,100);camera.position.set(0,3.5,11);camera.lookAt(0,1,0);
-scene.add(new THREE.HemisphereLight(0xffffff,0x52617b,2.25));\nconst fillLight=new THREE.DirectionalLight(0xc9e4ff,.65);fillLight.position.set(7,5,-5);scene.add(fillLight);
+scene.add(new THREE.HemisphereLight(0xffffff,0x52617b,2.25));
+const fillLight=new THREE.DirectionalLight(0xc9e4ff,.65);fillLight.position.set(7,5,-5);scene.add(fillLight);
 const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-6,11,7);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-16;sun.shadow.camera.right=16;sun.shadow.camera.top=16;sun.shadow.camera.bottom=-16;sun.shadow.bias=-0.00015;scene.add(sun);
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({color:"#6eaa79"}));floor.rotation.x=-Math.PI/2;floor.position.y=-.05;scene.add(floor);
 const group=new THREE.Group();scene.add(group);
@@ -45,7 +46,11 @@ function makeActor(character,index){
  for(const x of [-.125,.125]){const white=new THREE.Mesh(new THREE.SphereGeometry(.075,16,12),material("#fffaf0"));white.position.set(x,.025,.323);headPivot.add(white);const pupil=new THREE.Mesh(new THREE.SphereGeometry(.036,12,10),material("#182337"));pupil.position.set(x,.02,.38);headPivot.add(pupil);}
  const nose=new THREE.Mesh(new THREE.SphereGeometry(.05,12,10),skin);nose.position.set(0,-.07,.34);headPivot.add(nose);
  const smile=new THREE.Mesh(new THREE.TorusGeometry(.085,.014,8,20,Math.PI),material("#713f3c"));smile.position.set(0,-.16,.315);smile.rotation.z=Math.PI;headPivot.add(smile);
- const brows=material(look.hairColor||"#34251f");for(const x of [-.13,.13]){const brow=new THREE.Mesh(new THREE.BoxGeometry(.105,.025,.025),brows);brow.position.set(x,.145,.34);headPivot.add(brow);}\n // Extra face and costume details for a polished original cartoon finish.\n for(const x of [-.22,.22]){const cheek=new THREE.Mesh(new THREE.SphereGeometry(.055,12,10),material("#e99588"));cheek.position.set(x,-.105,.29);headPivot.add(cheek);}\n const collar=new THREE.Mesh(new THREE.TorusGeometry(.17,.035,8,24),material(look.accentColor||"#f4d27a"));collar.position.y=1.42;root.add(collar);\n for(let n=0;n<2;n++){const button=new THREE.Mesh(new THREE.SphereGeometry(.025,8,8),material("#f8e8bf"));button.position.set(0,1.23-n*.16,.333);root.add(button);}
+ const brows=material(look.hairColor||"#34251f");for(const x of [-.13,.13]){const brow=new THREE.Mesh(new THREE.BoxGeometry(.105,.025,.025),brows);brow.position.set(x,.145,.34);headPivot.add(brow);}
+ // Extra face and costume details for a polished original cartoon finish.
+ for(const x of [-.22,.22]){const cheek=new THREE.Mesh(new THREE.SphereGeometry(.055,12,10),material("#e99588"));cheek.position.set(x,-.105,.29);headPivot.add(cheek);}
+ const collar=new THREE.Mesh(new THREE.TorusGeometry(.17,.035,8,24),material(look.accentColor||"#f4d27a"));collar.position.y=1.42;root.add(collar);
+ for(let n=0;n<2;n++){const button=new THREE.Mesh(new THREE.SphereGeometry(.025,8,8),material("#f8e8bf"));button.position.set(0,1.23-n*.16,.333);root.add(button);}
  const arms=[],legs=[];
  const armSpread=silhouette==="round"?.49:silhouette==="slim"?.37:.43;
  for(const x of [-armSpread,armSpread]){const pivot=new THREE.Group();pivot.position.set(x,1.34,0);root.add(pivot);const sleeve=new THREE.Mesh(new THREE.CapsuleGeometry(.115,.31,6,12),shirt);sleeve.position.y=-.13;pivot.add(sleeve);const forearm=new THREE.Mesh(new THREE.CapsuleGeometry(.078,.25,6,12),skin);forearm.position.set(0,-.37,.015);pivot.add(forearm);const hand=new THREE.Mesh(new THREE.SphereGeometry(.095,14,12),skin);hand.position.set(0,-.54,.02);pivot.add(hand);arms.push(pivot);}
