@@ -4,14 +4,13 @@ const canvas=$("view"),stage=canvas.parentElement;
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 renderer.outputColorSpace=THREE.SRGBColorSpace;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;
-let visualMode="3d";
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;
 const scene=new THREE.Scene();scene.background=new THREE.Color("#a8c8ee");scene.fog=new THREE.Fog("#a8c8ee",24,62);
 const camera=new THREE.PerspectiveCamera(38,1,.1,100);camera.position.set(0,3.5,11);camera.lookAt(0,1,0);
-scene.add(new THREE.HemisphereLight(0xffffff,0x52617b,2.25));
-const fillLight=new THREE.DirectionalLight(0xc9e4ff,.65);fillLight.position.set(7,5,-5);scene.add(fillLight);
-const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-6,11,7);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-16;sun.shadow.camera.right=16;sun.shadow.camera.top=16;sun.shadow.camera.bottom=-16;sun.shadow.bias=-0.00015;scene.add(sun);
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({color:"#6eaa79"}));floor.rotation.x=-Math.PI/2;floor.position.y=-.05;scene.add(floor);
+scene.add(new THREE.HemisphereLight(0xf2f6ff,0x485344,1.65));
+const fillLight=new THREE.DirectionalLight(0xd7e7ff,.8);fillLight.position.set(7,5,-5);scene.add(fillLight);
+const sun=new THREE.DirectionalLight(0xffedcf,2.0);sun.position.set(-6,11,7);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-16;sun.shadow.camera.right=16;sun.shadow.camera.top=16;sun.shadow.camera.bottom=-16;sun.shadow.bias=-0.00015;scene.add(sun);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(100,100),texturedMaterial("#6eaa79",.98));floor.rotation.x=-Math.PI/2;floor.position.y=-.05;scene.add(floor);
 const group=new THREE.Group();scene.add(group);
 let actors=[],playing=true,clock=new THREE.Clock(),objectUrls=[],effectObjects=[];
 const starter=[
@@ -21,7 +20,17 @@ const starter=[
 {name:"Visitor",role:"Customer",description:"Curious customer who listens, asks questions and reacts",color:"#e87979"}
 ];
 let cast=[...starter];
-function material(color){return visualMode==="2d"?new THREE.MeshToonMaterial({color}):new THREE.MeshStandardMaterial({color,roughness:.56,metalness:0})}
+function material(color){return new THREE.MeshStandardMaterial({color,roughness:.62,metalness:0})}
+function surfaceTexture(base){
+ const canvas=document.createElement("canvas");canvas.width=canvas.height=256;
+ const ctx=canvas.getContext("2d");ctx.fillStyle=base;ctx.fillRect(0,0,256,256);
+ let seed=[...base].reduce((n,ch)=>(n*33+ch.charCodeAt(0))>>>0,11);
+ const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+ for(let i=0;i<6500;i++){const x=rand()*256,y=rand()*256,r=.3+rand()*1.4,a=.025+rand()*.08;ctx.fillStyle=rand()>.5?("rgba(255,255,255,"+a+")"):("rgba(25,22,18,"+a+")");ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}
+ const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.anisotropy=renderer.capabilities.getMaxAnisotropy();return tex;
+}
+const surfaceMaterials=new Map();
+function texturedMaterial(color,roughness=.88){const key=String(color);if(surfaceMaterials.has(key))return surfaceMaterials.get(key);const m=new THREE.MeshStandardMaterial({color:0xffffff,map:surfaceTexture(key),roughness,metalness:0});surfaceMaterials.set(key,m);return m;}
 function makeActor(character,index){
  const look=character.appearance||{},root=new THREE.Group();
  const identity=(String(character.name||"toon")+String(character.description||"")+String(character.personality||"")).toLowerCase();
@@ -85,7 +94,7 @@ function makeMarket(promptText="market"){
  else if(/restaurant|cafe|coffee|pizza|food|shop|market|store/.test(p)){kind="market";}
  else if(/house|home|family|living room|bedroom/.test(p)){kind="home";}
  scene.background=new THREE.Color(sky);scene.fog=new THREE.Fog(sky,18,48);floor.material.color.set(grass);
- const mat=c=>visualMode==="2d"?new THREE.MeshToonMaterial({color:c}):new THREE.MeshStandardMaterial({color:c,roughness:.68,metalness:0});
+ const mat=c=>texturedMaterial(c,kind==="space"?.62:.88);
  const add=(geo,color,x,y,z,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(geo,mat(color));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;environmentGroup.add(m);return m;};
  add(new THREE.BoxGeometry(30,.12,14),kind==="beach"?"#d9c18a":"#b7a98d",0,-.14,-5);
  // A row of varied buildings creates a world instead of a single prop.
@@ -400,19 +409,7 @@ $("plan").onclick=()=>{$("scenetitle").textContent="Market friends";$("sceneacti
 renderCast();renderBoard();
 
 const STORY_API="https://hasnx-ai-vid-api.whitemoon482.workers.dev/api/story";
-function resolveVisualMode(prompt,choice){
- const p=String(prompt||"").toLowerCase(),c=String(choice||"").toLowerCase();
- if(c.startsWith("2d"))return "2d";
- if(c.startsWith("3d"))return "3d";
- if(/\b(2d|2-d|two dimensional|2 dimensional|stick ?man|comic style|flat cartoon)\b/.test(p))return "2d";
- if(/\b(3d|3-d|three dimensional|3 dimensional|animated film)\b/.test(p))return "3d";
- return "3d";
-}
-function applyVisualMode(mode){
- visualMode=mode;
- const badge=document.querySelector(".stagepanel .pill");
- if(badge)badge.textContent=mode.toUpperCase()+" VISUAL MODE";
-}
+
 let generatedScenes=[];
 function loadVoices(){
  const select=$("voiceSelect");if(!select)return;
@@ -446,11 +443,10 @@ $("plan").onclick=async()=>{
  const prompt=$("prompt").value.trim();if(!prompt){$("planstatus").textContent="Please describe your cartoon idea first.";return}
  $("plan").disabled=true;$("plan").textContent="Creating story…";$("planstatus").textContent="Connecting to Hasnx AI story director…";
  try{
-  const response=await fetch(STORY_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt,language:$("language").value,sceneCount:Number($("sceneCount").value)||4,style:resolveVisualMode(prompt,$("style").value)==="2d"?"2D comic cartoon":"3D detailed cartoon"})});
+  const response=await fetch(STORY_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt,language:$("language").value,sceneCount:Number($("sceneCount").value)||4,style:"high-detail 3D animated cartoon with cinematic realistic environments"})});
   const data=await response.json();if(!response.ok)throw new Error(data.error||"Story service unavailable");
   if(!data.story||!Array.isArray(data.characters)||data.characters.length<2||!Array.isArray(data.scenes)||data.scenes.length<6)throw new Error("The story director returned an incomplete film plan. Please generate again.");
   generatedScenes=data.scenes;
-  applyVisualMode(resolveVisualMode(prompt,$("style").value));
   if(Array.isArray(data.characters)&&data.characters.length){cast=data.characters.map(c=>({...c,description:c.personality,color:c.appearance?.outfitColor}));renderCast();}
   makeMarket(prompt);
   $("narrationText").value=data.story;
