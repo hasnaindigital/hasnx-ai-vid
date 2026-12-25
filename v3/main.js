@@ -14,7 +14,7 @@ let actors=[],playing=true,clock=new THREE.Clock(),objectUrls=[];
 const starter=[
 {name:"Ayaan",role:"Main hero",description:"Cheerful young hero",color:"#f5a623"},
 {name:"Zara",role:"Friend",description:"Curious and clever friend",color:"#38bdf8"},
-{name:"Shopkeeper",role:"Shopkeeper",description:"Friendly market shopkeeper",color:"#a78bfa"}
+{name:"Salesman",role:"Salesman",description:"Friendly salesman who welcomes visitors and explains products",color:"#a78bfa"},\n{name:"Visitor",role:"Customer",description:"Curious customer who listens, asks questions and reacts",color:"#e87979"}
 ];
 let cast=[...starter];
 function material(color){return new THREE.MeshStandardMaterial({color,roughness:.72})}
