@@ -59,7 +59,9 @@ function makeMarket(promptText="market"){
  if(/beach|sea|ocean|island/.test(p)){kind="beach";sky="#83c9e8";grass="#e5cf91";}
  else if(/school|classroom|teacher|student/.test(p)){kind="school";sky="#b9d3ef";wall="#e7e2d3";}
  else if(/space|planet|rocket|moon/.test(p)){kind="space";sky="#101936";grass="#30334f";}
- else if(/forest|jungle|camp|woods/.test(p)){kind="forest";sky="#a4c99c";grass="#477d50";}
+ else if(/forest|jungle|camp|woods|waterfall|river|lake|garden/.test(p)){kind="forest";sky="#a4c99c";grass="#477d50";}
+ else if(/kitchen|bedroom|living room|inside|interior|home|house/.test(p)){kind="home";sky="#b9c6d8";wall="#f1dfc2";}
+ else if(/street|city|rooftop|downtown|road/.test(p)){kind="town";sky="#a8c8ee";wall="#d8dce6";roof="#53627c";}
  else if(/castle|kingdom|princess|dragon/.test(p)){kind="castle";sky="#aebde5";wall="#d9d0c2";roof="#77718f";}
  else if(/restaurant|cafe|coffee|pizza|food|shop|market|store/.test(p)){kind="market";}
  else if(/house|home|family|living room|bedroom/.test(p)){kind="home";}
@@ -118,9 +120,9 @@ function loop(){
  if(playing)directorUpdate(t);
  if(playing)actors.forEach((actor,i)=>{
   const p=actor.userData,phase=t*(p.style==="confident"?6.2:p.style==="curious"?7.8:p.style==="expressive"?8.4:5.6)+p.phase;
-  if(p.action==="walk"||p.action==="approach"||p.action==="run"){
-   const duration=p.action==="run"?1.3:2.6,progress=Math.min(1,(t-p.actionAt)/duration);
-   actor.position.lerpVectors(p.start,p.target,progress);
+  if(p.action==="walk"||p.action==="approach"||p.action==="run"||p.action==="jump"||p.action==="splash"||p.action==="fall"){
+   const duration=p.action==="run"?1.3:p.action==="jump"?1.1:p.action==="fall"?1.6:2.6,progress=Math.min(1,(t-p.actionAt)/duration);
+   actor.position.lerpVectors(p.start,p.target,progress);if(p.action==="jump")actor.position.y=Math.sin(progress*Math.PI)*1.25;if(p.action==="fall")actor.rotation.z=Math.sin(progress*Math.PI)*.65;
    actor.rotation.y=Math.atan2(p.target.x-p.start.x,p.target.z-p.start.z);
    if(progress>=1)p.action="idle";
    p.legs[0].rotation.x=Math.sin(phase)*.72*(progress<1?1:0);
@@ -131,6 +133,8 @@ function loop(){
    p.legs.forEach(l=>l.rotation.x*=.78);
    p.arms.forEach((a,j)=>{a.rotation.x*=.8;a.rotation.z*=.8});
   }
+  if(p.action==="dance"){p.arms[0].rotation.z=1.25+Math.sin(t*9)*.35;p.arms[1].rotation.z=-1.25-Math.sin(t*9)*.35;actor.rotation.y=Math.sin(t*5)*.2}
+  if(p.action==="splash"){p.arms[0].rotation.z=.9+Math.sin(t*12)*.35;p.arms[1].rotation.z=-.9-Math.sin(t*12)*.35;actor.position.y=Math.abs(Math.sin(t*9))*.16}
   if(p.action==="wave"){p.arms[1].rotation.z=-1.7+Math.sin(t*9)*.3}
   if(p.action==="point"){p.arms[1].rotation.z=-1.25;p.head.rotation.y=Math.sin(t*2)*.08}
   if(p.action==="cheer"){p.arms[0].rotation.z=1.9+Math.sin(t*8)*.18;p.arms[1].rotation.z=-1.9-Math.sin(t*8)*.18}
@@ -277,6 +281,7 @@ $("plan").onclick=async()=>{
   const data=await response.json();if(!response.ok)throw new Error(data.error||"Story service unavailable");
   if(!data.story||!Array.isArray(data.scenes))throw new Error("The story service returned an incomplete plan.");
   generatedScenes=data.scenes;
+  if(Array.isArray(data.characters)&&data.characters.length){cast=data.characters.map(c=>({...c,description:c.personality,color:c.appearance?.outfitColor}));renderCast();}
   makeMarket(prompt);
   $("narrationText").value=data.story;
   $("storyboard").replaceChildren();
