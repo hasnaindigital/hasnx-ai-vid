@@ -3,6 +3,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
 const $ = (id)=>document.getElementById(id);
 const canvas=$("view"), stage=$("stage");
 let renderer,scene,camera,clock=new THREE.Clock(),actor,props=[],current=0,scenes=[],playing=false,elapsed=0,raf=0;
+let characterParts={head:null,arms:[],legs:[],torso:null};
 let overlay=document.createElement("canvas"),overlayCtx=overlay.getContext("2d");
 let format="portrait",style="bright",duration=4;
 const API_BASE=localStorage.getItem("hasnx_api_base")||"";
@@ -22,14 +23,24 @@ function init3D(){
 function makeCharacter(){
  const g=new THREE.Group();
  const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.78});
- const skin=mat("#f2bd91"),shirt=mat("#f59e0b"),pants=mat("#334155"),hair=mat("#34251e"),white=mat("#fff"),black=mat("#172033");
+ const skin=mat("#f2bd91"),shirt=mat("#f59e0b"),pants=mat("#334155"),hair=mat("#34251e"),black=mat("#172033");
  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.62,5,10),shirt);torso.position.y=-.1;g.add(torso);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.48,24,18),skin);head.position.y=.85;g.add(head);
- const cap=new THREE.Mesh(new THREE.SphereGeometry(.49,20,12,0,Math.PI*2,0,Math.PI*.58),hair);cap.position.y=1.03;g.add(cap);
- for(const x of [-.17,.17]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.055,12,10),black);eye.position.set(x,.9,.425);g.add(eye)}
- const smile=new THREE.Mesh(new THREE.TorusGeometry(.12,.018,6,16,Math.PI),mat("#9b4b40"));smile.position.set(0,.68,.44);smile.rotation.z=Math.PI;g.add(smile);
- for(const x of [-.24,.24]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.52,4,8),pants);leg.position.set(x,-.78,0);g.add(leg);const shoe=new THREE.Mesh(new THREE.BoxGeometry(.3,.13,.42),black);shoe.position.set(x,-1.12,.08);g.add(shoe)}
- for(const x of [-.57,.57]){const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.55,4,8),skin);arm.position.set(x,-.18,0);arm.rotation.z=x<0?-.35:.35;g.add(arm)}
+ const headPivot=new THREE.Group();headPivot.position.set(0,.62,0);g.add(headPivot);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.48,24,18),skin);head.position.y=.23;headPivot.add(head);
+ const cap=new THREE.Mesh(new THREE.SphereGeometry(.49,20,12,0,Math.PI*2,0,Math.PI*.58),hair);cap.position.y=.41;headPivot.add(cap);
+ for(const x of [-.17,.17]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.055,12,10),black);eye.position.set(x,.28,.425);headPivot.add(eye)}
+ const smile=new THREE.Mesh(new THREE.TorusGeometry(.12,.018,6,16,Math.PI),mat("#9b4b40"));smile.position.set(0,.06,.44);smile.rotation.z=Math.PI;headPivot.add(smile);
+ const arms=[],legs=[];
+ for(const x of [-.24,.24]){
+  const pivot=new THREE.Group();pivot.position.set(x,-.38,0);g.add(pivot);
+  const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.52,4,8),pants);leg.position.y=-.39;pivot.add(leg);
+  const shoe=new THREE.Mesh(new THREE.BoxGeometry(.3,.13,.42),black);shoe.position.set(0,-.73,.08);pivot.add(shoe);legs.push(pivot);
+ }
+ for(const x of [-.57,.57]){
+  const pivot=new THREE.Group();pivot.position.set(x,.08,0);g.add(pivot);
+  const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.55,4,8),skin);arm.position.y=-.28;pivot.add(arm);arms.push(pivot);
+ }
+ characterParts={head:headPivot,arms,legs,torso};
  return g;
 }
 function clearProps(){for(const p of props){scene.remove(p);p.traverse?.(o=>{o.geometry?.dispose?.();o.material?.dispose?.()})}props=[]}
@@ -64,8 +75,31 @@ function drawCaption(text){
  overlayCtx.fillStyle="#fff";lines.forEach((l,i)=>overlayCtx.fillText(l,w/2,y+boxH/2+(i-(lines.length-1)/2)*lineH,w*.8));
 }
 function roundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
-function renderLoop(){raf=requestAnimationFrame(renderLoop);const dt=Math.min(clock.getDelta(),.05);if(playing&&scenes.length){elapsed+=dt;if(elapsed>(Number(scenes[current].seconds)||5)){if(current<scenes.length-1)buildScene(current+1);else{playing=false;elapsed=0}}actor.position.y=-.02+Math.sin(performance.now()*.003)*.045;actor.rotation.y=Math.sin(performance.now()*.001)*.08}
- renderer.render(scene,camera)}
+function renderLoop(){
+ raf=requestAnimationFrame(renderLoop);
+ const dt=Math.min(clock.getDelta(),.05),t=performance.now()*.001;
+ if(playing&&scenes.length){
+  elapsed+=dt;
+  if(elapsed>(Number(scenes[current].seconds)||5)){
+   if(current<scenes.length-1)buildScene(current+1);
+   else{playing=false;elapsed=0;setStatus("Animation finished. Press Play to watch again.");}
+  }
+ }
+ const active=playing?1:0.28;
+ actor.position.y=-.02+Math.sin(t*3.2)*(.025+.035*active);
+ actor.rotation.y=Math.sin(t*1.15)*(.07+.06*active);
+ if(characterParts.head)characterParts.head.rotation.y=Math.sin(t*1.4)*.16;
+ if(characterParts.torso)characterParts.torso.rotation.z=Math.sin(t*2.1)*.025;
+ characterParts.arms.forEach((arm,i)=>{
+  const side=i===0?-1:1;
+  arm.rotation.z=side*(.10+Math.sin(t*(playing?7:2.2)+i*Math.PI)* (playing?.48:.12));
+  arm.rotation.x=Math.sin(t*2+i)*.08;
+ });
+ characterParts.legs.forEach((leg,i)=>{
+  leg.rotation.x=Math.sin(t*(playing?7:2.2)+i*Math.PI)* (playing?.42:.035);
+ });
+ renderer.render(scene,camera);
+}
 function renderSceneList(){
  $("scenes").innerHTML="";scenes.forEach((s,i)=>{const el=document.createElement("div");el.className="scene"+(i===current?" active":"");el.innerHTML=`<b>Scene ${i+1}</b><small>${escapeHtml(s.title||"Story moment")}</small>`;el.onclick=()=>buildScene(i);$("scenes").appendChild(el)})
 }
