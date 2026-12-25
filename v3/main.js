@@ -7,7 +7,7 @@ renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;
 const scene=new THREE.Scene();scene.background=new THREE.Color("#a8c8ee");scene.fog=new THREE.Fog("#a8c8ee",24,62);
 const camera=new THREE.PerspectiveCamera(38,1,.1,100);camera.position.set(0,3.5,11);camera.lookAt(0,1,0);
-scene.add(new THREE.HemisphereLight(0xffffff,0x52617b,2));
+scene.add(new THREE.HemisphereLight(0xffffff,0x52617b,2.25));\nconst fillLight=new THREE.DirectionalLight(0xc9e4ff,.65);fillLight.position.set(7,5,-5);scene.add(fillLight);
 const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-6,11,7);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-16;sun.shadow.camera.right=16;sun.shadow.camera.top=16;sun.shadow.camera.bottom=-16;sun.shadow.bias=-0.00015;scene.add(sun);
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({color:"#6eaa79"}));floor.rotation.x=-Math.PI/2;floor.position.y=-.05;scene.add(floor);
 const group=new THREE.Group();scene.add(group);
@@ -45,7 +45,7 @@ function makeActor(character,index){
  for(const x of [-.125,.125]){const white=new THREE.Mesh(new THREE.SphereGeometry(.075,16,12),material("#fffaf0"));white.position.set(x,.025,.323);headPivot.add(white);const pupil=new THREE.Mesh(new THREE.SphereGeometry(.036,12,10),material("#182337"));pupil.position.set(x,.02,.38);headPivot.add(pupil);}
  const nose=new THREE.Mesh(new THREE.SphereGeometry(.05,12,10),skin);nose.position.set(0,-.07,.34);headPivot.add(nose);
  const smile=new THREE.Mesh(new THREE.TorusGeometry(.085,.014,8,20,Math.PI),material("#713f3c"));smile.position.set(0,-.16,.315);smile.rotation.z=Math.PI;headPivot.add(smile);
- const brows=material(look.hairColor||"#34251f");for(const x of [-.13,.13]){const brow=new THREE.Mesh(new THREE.BoxGeometry(.105,.025,.025),brows);brow.position.set(x,.145,.34);headPivot.add(brow);}
+ const brows=material(look.hairColor||"#34251f");for(const x of [-.13,.13]){const brow=new THREE.Mesh(new THREE.BoxGeometry(.105,.025,.025),brows);brow.position.set(x,.145,.34);headPivot.add(brow);}\n // Extra face and costume details for a polished original cartoon finish.\n for(const x of [-.22,.22]){const cheek=new THREE.Mesh(new THREE.SphereGeometry(.055,12,10),material("#e99588"));cheek.position.set(x,-.105,.29);headPivot.add(cheek);}\n const collar=new THREE.Mesh(new THREE.TorusGeometry(.17,.035,8,24),material(look.accentColor||"#f4d27a"));collar.position.y=1.42;root.add(collar);\n for(let n=0;n<2;n++){const button=new THREE.Mesh(new THREE.SphereGeometry(.025,8,8),material("#f8e8bf"));button.position.set(0,1.23-n*.16,.333);root.add(button);}
  const arms=[],legs=[];
  const armSpread=silhouette==="round"?.49:silhouette==="slim"?.37:.43;
  for(const x of [-armSpread,armSpread]){const pivot=new THREE.Group();pivot.position.set(x,1.34,0);root.add(pivot);const sleeve=new THREE.Mesh(new THREE.CapsuleGeometry(.115,.31,6,12),shirt);sleeve.position.y=-.13;pivot.add(sleeve);const forearm=new THREE.Mesh(new THREE.CapsuleGeometry(.078,.25,6,12),skin);forearm.position.set(0,-.37,.015);pivot.add(forearm);const hand=new THREE.Mesh(new THREE.SphereGeometry(.095,14,12),skin);hand.position.set(0,-.54,.02);pivot.add(hand);arms.push(pivot);}
@@ -165,6 +165,50 @@ function makeMarket(promptText="market"){
    }else{
     add(new THREE.SphereGeometry(.13,10,8),"#fff4d5",px,.12,pz,1.8,.25,1);
    }
+  }
+ }
+ // Location-specific hero scenery: distinct waterfall, forest, beach, home and school sets.
+ if(/waterfall|river|lake|mountain|jungle|forest/.test(p)){
+  for(const x of [-10,-6,6,10]){const peak=add(new THREE.ConeGeometry(3.4,5.5,5),x<0?"#688a78":"#789b82",x,3.1,-19);peak.rotation.z=(x%2)*.025;}
+  if(/waterfall/.test(p)){
+   add(new THREE.BoxGeometry(5.4,5.2,.9),"#777f70",0,2.5,-9);
+   for(const x of [-2.35,2.35])add(new THREE.SphereGeometry(.85,16,12),"#6e846d",x,4.6,-8.8,1.4,.8,1);
+   const fall=add(new THREE.PlaneGeometry(2.25,4.3),"#68c9e8",0,2.15,-8.35);
+   fall.material=new THREE.MeshPhysicalMaterial({color:"#75d9f4",transparent:true,opacity:.82,roughness:.16,metalness:.08,side:THREE.DoubleSide});
+   add(new THREE.CylinderGeometry(1.35,1.8,.12,32),"#55b9d7",0,.08,-6.8);
+   for(let i=0;i<9;i++)add(new THREE.SphereGeometry(.28,12,10),"#d4f5ff",-1.25+i*.31,.18,-6.55,1.3,.55,1);
+   for(const x of [-3.4,3.3])add(new THREE.DodecahedronGeometry(1.1,0),"#777b70",x,.45,-7.1,1.2,.8,1);
+  }else{
+   const water=add(new THREE.PlaneGeometry(18,5),"#4fa9c7",0,.08,-5);water.rotation.x=-Math.PI/2;
+   for(let i=0;i<18;i++)add(new THREE.SphereGeometry(.045,8,8),"#d8f5ff",-8+(i*17%16),.14,-7+(i%4)*.65,2.4,.35,1);
+  }
+ }
+ if(kind==="beach"){
+  const sea=add(new THREE.PlaneGeometry(34,12),"#3eafd0",0,.015,-12);sea.rotation.x=-Math.PI/2;
+  for(let i=0;i<12;i++)add(new THREE.BoxGeometry(2.2,.025,.07),"#e9fbff",-10+i*1.8,.045,-6.8+(i%3)*.55);
+  add(new THREE.CylinderGeometry(.1,.16,2.5,12),"#8b603c",6,1.25,-4);
+  add(new THREE.SphereGeometry(1.35,20,16),"#39a96b",6,2.45,-4,1.25,.85,1);
+ }
+ if(kind==="home"){
+  add(new THREE.BoxGeometry(18,8,.25),"#eadcc7",0,3.8,-5.5);
+  add(new THREE.BoxGeometry(18,.18,12),"#b58d68",0,.02,-2);
+  for(let x=-7;x<=7;x+=2){add(new THREE.BoxGeometry(1.85,.035,11),"#d5b99a",x,.12,-2);add(new THREE.BoxGeometry(.035,.02,11),"#8e725e",x,.14,-2);}
+  add(new THREE.BoxGeometry(2.6,2.1,.12),"#8bc4df",-5,3.3,-5.28);
+  add(new THREE.BoxGeometry(.12,2.2,.16),"#f6ead6",-5,3.3,-5.18);
+  add(new THREE.BoxGeometry(2.8,.12,.18),"#f6ead6",-5,3.3,-5.18);
+  add(new THREE.BoxGeometry(1.8,1.15,.5),"#c77956",4,.62,-2.6);
+  add(new THREE.BoxGeometry(1.9,.16,.62),"#e2a27c",4,1.22,-2.6);
+ }
+ if(kind==="school"){
+  add(new THREE.BoxGeometry(3.8,1.1,.15),"#f8f0dc",0,3.8,-7.6);
+  add(new THREE.BoxGeometry(3.5,.62,.12),"#4f7eaa",0,3.8,-7.48);
+  add(new THREE.BoxGeometry(.08,.75,.1),"#f3e8ce",-1.1,3.8,-7.36);
+  add(new THREE.BoxGeometry(.08,.75,.1),"#f3e8ce",1.1,3.8,-7.36);
+ }
+ if(kind==="town"||kind==="market"){
+  for(let i=0;i<6;i++){
+   add(new THREE.BoxGeometry(1.05,.12,.72),i%2?"#e66c5d":"#f1c66b",-8+i*3.2,2.05,-6.9);
+   for(let j=0;j<3;j++)add(new THREE.BoxGeometry(.34,.035,.76),j%2?"#fff0d6":"#d95e56",-8.35+i*3.2+j*.34,2.13,-6.9);
   }
  }
  for(const x of [-8,8]){add(new THREE.CylinderGeometry(.045,.06,2.4,10),"#3a4658",x,1.2,-1);add(new THREE.SphereGeometry(.16,12,10),"#ffe5a2",x,2.45,-1);}
