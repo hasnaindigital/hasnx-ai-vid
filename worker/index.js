@@ -1,125 +1,125 @@
 const MODEL = "@cf/zai-org/glm-4.7-flash";
-
-const cors = (origin) => ({
+const cors = origin => ({
   "Access-Control-Allow-Origin": origin || "*",
   "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
   "Content-Type": "application/json; charset=utf-8"
 });
+const json = (data,status,headers) => new Response(JSON.stringify(data),{status,headers});
 
-function json(data,status,headers){
-  return new Response(JSON.stringify(data),{status,headers});
-}
-
-// Cloudflare models can return text in several response shapes.
-function getModelText(value){
-  if(typeof value==="string") return value;
-  if(Array.isArray(value)) return value.map(getModelText).filter(Boolean).join("\n");
-  if(!value || typeof value!=="object") return "";
-  const direct=value.response ?? value.result ?? value.output_text ??
-    value.generated_text ?? value.text ?? value.content;
-  if(direct!==undefined && direct!==value) return getModelText(direct);
-  const message=value.choices?.[0]?.message;
-  if(message) return getModelText(message.content ?? message);
-  if(value.message) return getModelText(value.message.content ?? value.message);
-  if(value.completion) return getModelText(value.completion);
+function modelText(v){
+  if(typeof v==="string") return v;
+  if(Array.isArray(v)) return v.map(modelText).filter(Boolean).join("\n");
+  if(!v || typeof v!=="object") return "";
+  const direct=v.response??v.result??v.output_text??v.generated_text??v.text??v.content;
+  if(direct!==undefined && direct!==v) return modelText(direct);
+  if(v.choices?.[0]?.message) return modelText(v.choices[0].message.content);
+  if(v.message) return modelText(v.message.content??v.message);
   return "";
 }
-
-// Extract the first complete JSON object, even if the model adds prose or fences.
-function extractJsonObject(text){
-  let raw=String(text||"").trim()
-    .replace(/^\uFEFF/,"")
-    .replace(/^```(?:json)?\s*/i,"")
-    .replace(/\s*```$/,"")
-    .trim();
-
+function parseJson(text){
+  const raw=String(text||"").replace(/^\uFEFF/,"").trim();
   const start=raw.indexOf("{");
-  if(start<0) throw new Error("The AI did not return a JSON story.");
-  let depth=0, inString=false, escaped=false, end=-1;
+  if(start<0) throw new Error("No JSON object was returned.");
+  let depth=0,quoted=false,escaped=false,end=-1;
   for(let i=start;i<raw.length;i++){
-    const ch=raw[i];
-    if(inString){
-      if(escaped) escaped=false;
-      else if(ch==="\\") escaped=true;
-      else if(ch==='"') inString=false;
-      continue;
-    }
-    if(ch==='"'){inString=true;continue;}
-    if(ch==="{") depth++;
-    if(ch==="}"){
-      depth--;
-      if(depth===0){end=i+1;break;}
-    }
+    const c=raw[i];
+    if(quoted){if(escaped)escaped=false;else if(c==="\\")escaped=true;else if(c==='"')quoted=false;continue;}
+    if(c==='"'){quoted=true;continue;}
+    if(c==="{")depth++;
+    if(c==="}"&&--depth===0){end=i+1;break;}
   }
-  if(end<0) throw new Error("The AI story JSON was incomplete.");
-  let candidate=raw.slice(start,end).replace(/,\s*([}\]])/g,"$1");
-  return JSON.parse(candidate);
+  if(end<0)throw new Error("The JSON response was incomplete.");
+  return JSON.parse(raw.slice(start,end).replace(/,\s*([}\]])/g,"$1"));
 }
-
-function validateStory(parsed,count){
-  if(!parsed || typeof parsed.story!=="string" || !parsed.story.trim() || !Array.isArray(parsed.scenes) || !parsed.scenes.length){
-    throw new Error("The AI response was missing story scenes.");
-  }
-  const scenes=parsed.scenes.slice(0,count).map((s)=>({
-    title:String(s?.title||"Story moment").slice(0,90),
-    text:String(s?.text||s?.description||"").slice(0,260),
-    seconds:5
-  })).filter(s=>s.text);
-  if(!scenes.length) throw new Error("The AI story did not contain any usable scenes.");
-  return {story:parsed.story.trim().slice(0,5000),scenes};
+function validate(data,count){
+  if(!data||typeof data.story!=="string"||!data.story.trim())throw new Error("Missing story narration.");
+  if(!Array.isArray(data.characters)||data.characters.length<2)throw new Error("The story did not include a character cast.");
+  if(!Array.isArray(data.scenes)||data.scenes.length<3)throw new Error("The story did not include enough scenes.");
+  const characters=data.characters.slice(0,7).map((c,i)=>({
+    name:String(c.name||"Character "+(i+1)).slice(0,32),
+    role:String(c.role||"Friend").slice(0,50),
+    personality:String(c.personality||"").slice(0,160),
+    appearance:{
+      skinTone:String(c.appearance?.skinTone||["#d9a17e","#e8b894","#b97855","#c98d6b"][i%4]),
+      hair:String(c.appearance?.hair||["curly","short","long","spiky"][i%4]).slice(0,30),
+      hairColor:String(c.appearance?.hairColor||"#34251f"),
+      outfitColor:String(c.appearance?.outfitColor||["#f5a623","#38bdf8","#a78bfa","#e87979"][i%4]),
+      accessory:String(c.appearance?.accessory||"none").slice(0,40)
+    }
+  }));
+  const names=new Set(characters.map(c=>c.name.toLowerCase()));
+  const scenes=data.scenes.slice(0,count).map((s,i)=>{
+    const blocking=Array.isArray(s.blocking)?s.blocking.slice(0,7).map(b=>({
+      character:String(b.character||""),
+      position:["left","center","right","foreground","background"].includes(b.position)?b.position:"center",
+      action:String(b.action||"idle").slice(0,40)
+    })).filter(b=>names.has(b.character.toLowerCase())):[];
+    const dialogue=s.dialogue&&typeof s.dialogue==="object"?{
+      character:String(s.dialogue.character||""),
+      line:String(s.dialogue.line||"").slice(0,180)
+    }:null;
+    return {
+      title:String(s.title||"Story moment").slice(0,80),
+      text:String(s.text||"").slice(0,240),
+      seconds:Math.max(4,Math.min(8,Number(s.seconds)||5)),
+      environment:String(s.environment||"").slice(0,100),
+      shot:String(s.shot||"wide").slice(0,40),
+      mood:String(s.mood||"playful").slice(0,40),
+      action:String(s.action||"").slice(0,100),
+      participants:Array.isArray(s.participants)?s.participants.map(String).filter(n=>names.has(n.toLowerCase())).slice(0,7):[],
+      blocking,
+      dialogue,
+      effects:Array.isArray(s.effects)?s.effects.map(String).slice(0,3):[]
+    };
+  }).filter(s=>s.text);
+  if(scenes.length<3)throw new Error("The scene plan was incomplete.");
+  return {story:data.story.trim().slice(0,5000),characters,scenes};
 }
-
 export default {
  async fetch(request,env){
   const origin=request.headers.get("Origin")||"*";
   if(request.method==="OPTIONS")return new Response(null,{headers:cors(origin)});
   const url=new URL(request.url);
-  if(url.pathname==="/api/health")return json({ok:true,service:"Hasnx AI Vid API"},200,cors(origin));
+  if(url.pathname==="/api/health")return json({ok:true,service:"Hasnx AI Vid Story Director",version:"3.0"},200,cors(origin));
   if(url.pathname!=="/api/story")return json({error:"Not found"},404,cors(origin));
   if(request.method!=="POST")return json({error:"Method not allowed"},405,cors(origin));
-  if(!env.AI)return json({error:"Cloudflare AI binding is missing. Add an AI binding named AI."},500,cors(origin));
-
+  if(!env.AI)return json({error:"Cloudflare AI binding is missing."},500,cors(origin));
   try{
    const body=await request.json();
-   const prompt=String(body.prompt||"").slice(0,1200);
+   const prompt=String(body.prompt||"").slice(0,1400);
    const language=String(body.language||"English").slice(0,40);
-   const count=Math.max(3,Math.min(5,Number(body.sceneCount)||4));
-   const style=String(body.style||"bright").slice(0,30);
-   if(!prompt.trim())return json({error:"A story prompt is required."},400,cors(origin));
-
-   const system=`You are the story director for Hasnx AI Vid, a family-friendly 3D cartoon short-video studio.
-Return one valid JSON object only. Do not use Markdown, code fences, explanations, or text before or after the JSON.
-The object must have exactly these top-level keys:
-"story": a concise narration in ${language}.
-"scenes": an array of exactly ${count} objects. Every scene object has "title" (string), "text" (one short sentence, string), and "seconds" (number 5).
-Use double quotes for all JSON keys and string values. Escape quotation marks inside strings. Do not include trailing commas.
-Keep the same characters and visual continuity. Give characters clear actions and reactions. Make the setting fit the user's prompt.
-Keep it family-friendly and avoid graphic violence or adult themes. Visual style: ${style}.`;
-
-   const user=`Create a cartoon story from this idea. The response must be complete JSON and must fit within the output limit.\nSTORY IDEA: ${prompt}`;
-   let parsed=null,lastError=null;
-
-   // Retry once with a stricter, shorter request if the model produces malformed output.
+   const count=Math.max(6,Math.min(8,Number(body.sceneCount)||6));
+   const style=String(body.style||"cinematic 3D family cartoon").slice(0,60);
+   if(!prompt.trim())return json({error:"A story idea is required."},400,cors(origin));
+   const system=`You are the film director and character designer for Hasnx AI Vid, an original family-friendly 3D cartoon studio.
+Return ONLY one complete valid JSON object. No markdown, no code fences, no preface.
+Required top-level keys: story, characters, scenes.
+story: short narration in ${language}.
+characters: 3 to 5 ORIGINAL named characters created specifically for this story. Each has name, role, personality, and appearance. appearance must have skinTone (hex color), hair (short/long/curly/spiky/bun/bald), hairColor (hex), outfitColor (hex), accessory (brief string or none). Give each character a clearly different silhouette, clothing color, hair/accessory and personality. Keep these identities consistent across all scenes.
+scenes: exactly ${count} scenes, each with title, text, seconds, environment, shot, mood, action, participants, blocking, dialogue, effects.
+environment: concrete place for THIS scene, e.g. school classroom, rooftop, forest waterfall, beach, kitchen, city street. Change locations when the story changes; never force every scene into a shop.
+shot: choose wide, medium, close-up, over-shoulder, low-angle, tracking, or overhead.
+action: describe a physical event with interaction, not merely standing or walking. Include cause and reaction.
+participants: array of character names present in this scene.
+blocking: array of objects {character,position,action}; position is left, center, right, foreground, or background. Give each present character a distinct position and a specific action. Characters should interact with props and each other.
+dialogue: object {character,line} for one speaking character. Use a short line in ${language}.
+effects: array chosen from water-splash, dust-puff, sparkles, confetti, leaves, bubbles, none when suitable.
+seconds: 5 or 6.
+The scenes must form a connected mini-film with a hook, escalation, payoff and ending. Use varied camera shots and locations. Rich colorful stylized 3D cartoon look, expressive faces, readable gestures, cinematic lighting. Avoid static lineup shots. Do not copy existing copyrighted characters or shows. Keep family friendly.
+All JSON strings must be correctly escaped; use double quotes and no trailing commas.`;
+   const user=`Create a cinematic 3D cartoon mini-film from this idea. Keep it visually exciting and easy to animate.\nIDEA: ${prompt}`;
+   let result=null,lastError=null;
    for(let attempt=0;attempt<2;attempt++){
-    const response=await env.AI.run(MODEL,{
-      messages:[
-        {role:"system",content:system},
-        {role:"user",content:attempt===0?user:user+" Return a shorter story. Output JSON only, with no extra text."}
-      ],
-      max_tokens:attempt===0?1800:2200,
-      temperature:attempt===0?.35:.1
-    });
-    try{
-      const text=getModelText(response);
-      parsed=validateStory(extractJsonObject(text),count);
-      break;
-    }catch(error){lastError=error;}
+    const out=await env.AI.run(MODEL,{messages:[
+      {role:"system",content:system},
+      {role:"user",content:attempt?user+" Make the JSON shorter but keep all required fields. Output JSON only.":user}
+    ],max_tokens:3600,temperature:attempt?.15:.35});
+    try{result=validate(parseJson(modelText(out)),count);break;}
+    catch(e){lastError=e;}
    }
-   if(!parsed)throw new Error("The story model could not produce valid structured output after retry. "+(lastError?.message||"Please try again."));
-   return json(parsed,200,cors(origin));
-  }catch(error){
-   return json({error:error.message||"Story generation failed"},502,cors(origin));
-  }
+   if(!result)throw new Error("The director could not complete the structured film plan. "+(lastError?.message||"Try again."));
+   return json(result,200,cors(origin));
+  }catch(e){return json({error:e.message||"Story generation failed"},502,cors(origin));}
  }
 };
