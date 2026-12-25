@@ -66,7 +66,13 @@ function validate(data,count){
       bandColor:String(c.appearance?.bandColor||"#262329"),
       beard:String(c.appearance?.beard||"none").slice(0,30),
       eyeColor:String(c.appearance?.eyeColor||"#70452f"),
-      outfitStyle:String(c.appearance?.outfitStyle||"").slice(0,40)
+      eyeShape:String(c.appearance?.eyeShape||"almond").slice(0,24),
+      headShape:String(c.appearance?.headShape||"soft oval").slice(0,32),
+      bodyType:String(c.appearance?.bodyType||["athletic","slim","round","compact"][i%4]).slice(0,24),
+      pantsColor:String(c.appearance?.pantsColor||"#34445f"),
+      accentColor:String(c.appearance?.accentColor||"#f6d365"),
+      accessoryColor:String(c.appearance?.accessoryColor||"#b85d43"),
+      outfitStyle:String(c.appearance?.outfitStyle||"jacket").slice(0,40)
     }
   }));
   const names=new Set(characters.map(c=>c.name.toLowerCase()));
@@ -117,7 +123,7 @@ export default {
 Return ONLY one complete valid JSON object. No markdown, no code fences, no preface.
 Required top-level keys: story, characters, scenes.
 story: short narration in ${language}.
-characters: 3 to 5 ORIGINAL named characters created specifically for this story. Each has name, role, personality, and appearance. appearance must have skinTone (hex color), hair (short/long/curly/spiky/bun/bald), hairColor (hex), outfitColor (hex), eyeColor (hex), beard (none/light/full/short), headwear (none/turban/keffiyeh/cap/hat), headwearColor (hex), bandColor (hex), outfitStyle (robe/thobe/tunic/jacket/dress/hoodie/shirt), and accessory (brief string or none). Design faces like premium expressive 3D animated-film characters: large lively eyes with iris and catchlights, rounded cheeks, carefully shaped nose and mouth, detailed eyebrows, ears and optional facial hair. Cloth and hair should feel sculpted and soft, not simple toy primitives. When culturally appropriate to the story, use a wrapped white headscarf/keffiyeh with a dark double band and flowing side cloth inspired by the user's supplied visual reference; do not put this on every character. Give every character a distinct face, head shape, hairstyle or headwear, outfit silhouette, palette, and personality. Never clone one face across the cast. Keep these identities consistent across all scenes.
+characters: 3 to 5 ORIGINAL named characters created specifically for this story. Each has name, role, personality, and appearance. appearance must have skinTone (hex), hair (short/long/curly/spiky/bun/bald), hairColor (hex), outfitColor (hex), pantsColor (hex), accentColor (hex), accessoryColor (hex), eyeColor (hex), eyeShape (almond/round), headShape (soft oval/round/square/heart), bodyType (slim/athletic/round/compact/tall), beard (none/light/full/short), headwear (none/turban/keffiyeh/cap/hat), headwearColor (hex), bandColor (hex), outfitStyle (robe/thobe/tunic/jacket/dress/hoodie/shirt), and accessory (brief string or none). Match the user's supplied 3D cartoon portrait reference as the shared visual art direction for the entire cast: polished feature-animation character rendering, expressive oversized but proportionate eyes with clear irises and bright catchlights, sculpted eyelids and brows, softly rounded cheeks, defined jaw and chin, carefully modelled nose, natural smiling mouth and lips, detailed individual hair locks or curls, optional groomed facial hair, softly modelled ears, dimensional skin shading, subtle subsurface warmth, tailored clothing with visible seams and fabric folds, warm cinematic key light, gentle fill light, soft contact shadows and clean high-quality render. Characters should look like appealing, premium 3D animated-film people rather than plastic toy figures, emoji mascots, low-poly figures or simple primitive assemblies. Preserve this same rendering style while varying each character's face shape, facial proportions, hairstyle, skin tone, outfit silhouette and palette. When culturally appropriate to the story, use a wrapped white headscarf/keffiyeh with a dark double band and flowing side cloth inspired by the user's supplied visual reference; do not put this on every character. Give every character a distinct face, head shape, hairstyle or headwear, outfit silhouette, palette, and personality. Never clone one face across the cast. Keep these identities consistent across all scenes.
 scenes: exactly ${count} scenes, each with title, text, seconds, environment, shot, mood, action, participants, blocking, dialogue, effects.
 environment: concrete place for THIS scene, e.g. school classroom, rooftop, forest waterfall, beach, kitchen, city street. Change locations when the story changes; never force every scene into a shop.
 shot: choose wide, medium, close-up, over-shoulder, low-angle, tracking, or overhead.
