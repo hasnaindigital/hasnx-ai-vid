@@ -1,31 +1,31 @@
-# Hasnx AI Vid V3 — Foundation
+# Hasnx AI Vid V3 — Development
 
-This is a separate V3 development area. The existing V2 website and root files remain untouched.
+V3 is being built on the isolated `v3-dev` branch. The V2 production site remains on `main` and is not changed by V3 commits.
 
-## Open locally / publish preview
-The V3 files live in the `v3/` folder. GitHub Pages can serve the preview at:
-`https://hasnaindigital.github.io/hasnx-ai-vid/v3/`
+## Current character-workshop milestone
+- Responsive V3 studio interface and Three.js stage.
+- Add as many character records as the project needs.
+- Create character profiles with a name, description, role and outfit color.
+- Optional PNG/JPG/WebP reference image upload (up to 5 MB).
+- Uploaded reference picture appears on the character card; in this prototype it is a visual reference only, not an automatic 3D reconstruction.
+- Procedural 3D placeholder actors are created for each cast member.
+- Starter storyboard and preview controls.
 
-## Current milestone
-- Responsive V3 studio interface
-- Procedural Three.js multi-character stage
-- Add-character cast control
-- Animated idle character previews
-- Starter storyboard beats
-- V2 backup link
+## Honest limitations
+This is an early browser prototype, not yet a complete text-to-video generator. Character meshes are procedural placeholders; prompts and reference pictures do not yet generate production-quality 3D assets. The preview animation is basic idle motion. AI story generation, scene-specific actions, rigged GLB assets, voice casting, lip-sync, audio mixing, subtitles and final video export remain to be implemented.
 
-## Honest current limitations
-This is a foundation prototype, not yet a complete AI text-to-video generator. Character previews are procedural placeholders. No generative 3D model API, skeletal motion-capture library, voice assignment, lip-sync, AI story backend, or final video export is connected yet.
+The character data model can hold an unbounded cast. The number of characters simultaneously rendered is limited by the user's device, so the eventual renderer must use level-of-detail, culling and scene-by-scene loading.
 
 ## Planned architecture
-1. Story planner: multilingual story and structured scene JSON.
-2. Character creator: prompt-to-character generation, identity profile and reusable GLB assets.
-3. Scene director: cast placement, props, blocking, shot list and continuity.
-4. Animation: rigged GLB characters, reusable clips, locomotion, gestures, facial expressions and interactions.
-5. Dialogue: per-character lines, voice assignment, timing and lip-sync.
-6. Renderer: browser preview, audio mixing, subtitles and WebM export.
+1. **Story planner** — multilingual story outline, character bible, dialogue and structured scene JSON.
+2. **Character generation** — prompt + optional image reference, generated original 3D asset, reusable identity profile and GLB export.
+3. **Scene director** — locations, props, cast blocking, continuity and shot list.
+4. **Animation** — rigged GLB characters, locomotion, gestures, facial expressions and interactions.
+5. **Dialogue** — per-character voices, language selection, timing, subtitles and lip-sync.
+6. **Renderer** — camera cuts, lighting, audio mix and downloadable WebM/MP4 where supported.
 
-Character count is logically unbounded in the project data model; simultaneous rendering will use performance-aware limits, level of detail and scene loading based on device capability.
+## Tech foundation
+HTML, CSS, JavaScript and Three.js via jsDelivr. No paid API keys are needed for this prototype. A real text-to-3D generation model and video rendering pipeline still need to be selected and integrated.
 
-## Tech
-HTML, CSS, JavaScript, Three.js via jsDelivr. No paid API keys are required for this foundation preview.
+## Preview and deployment
+The V3 files are on the `v3-dev` branch, not the GitHub Pages production branch. Do not switch Pages to `v3-dev`, because that would replace the V2 site. V3 should be tested separately and only deployed to a separate repository or deployment target when ready.
