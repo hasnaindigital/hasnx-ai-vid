@@ -535,7 +535,7 @@ let directorOn=false,directorStartedAt=0,lastBeat=-1;
 function loop(){
  requestAnimationFrame(loop);const t=clock.getElapsedTime();
  updateEffects(t);
- if(playing)directorUpdate(t);
+ if(playing)directorUpdate(t);if(recordingExport&&!directorOn&&activeRecorder?.state==="recording")finishExport();
  if(playing)actors.forEach((actor,i)=>{
   const p=actor.userData,phase=t*(p.style==="confident"?6.2:p.style==="curious"?7.8:p.style==="expressive"?8.4:5.6)+p.phase;
   if(p.action==="eat"){
@@ -657,7 +657,18 @@ function positionFor(label,index,total){
 function sceneDuration(s){
  const spoken=String(s.dialogue?.line||s.text||"").trim();
  const words=spoken?spoken.split(/\s+/).filter(Boolean).length:0;
- return Math.max(Number(s.seconds)||5.5,Math.min(14,1.4+words/2.35));
+ return Math.max(Number(s.seconds)||5.5,Math.min(35,2.2+words/1.7));
+}
+function speakInChunks(text,lang,voice,rate=1){
+ if(!("speechSynthesis" in window)||!text)return;
+ const sentences=String(text).match(/[^.!?؟۔]+[.!?؟۔]?/gu)||[String(text)];
+ const chunks=[];
+ sentences.forEach(sentence=>{
+  let rest=sentence.trim();
+  while(rest.length>150){let cut=rest.lastIndexOf(" ",150);if(cut<60)cut=150;chunks.push(rest.slice(0,cut).trim());rest=rest.slice(cut).trim();}
+  if(rest)chunks.push(rest);
+ });
+ chunks.forEach(part=>{const u=new SpeechSynthesisUtterance(part);u.lang=lang||"en-US";u.rate=rate;if(voice)u.voice=voice;window.speechSynthesis.speak(u)});
 }
 function directorUpdate(t){
  if(!directorOn||!actors.length||!generatedScenes.length)return;
@@ -708,14 +719,42 @@ function directorUpdate(t){
  $("sceneaction").textContent=(s.environment||"New location")+" · "+(s.mood||"cinematic")+" · "+participants.join(", ");
  const spoken=s.dialogue?.line||line;
  if(spoken&&"speechSynthesis" in window){
-  window.speechSynthesis.cancel();
-  const u=new SpeechSynthesisUtterance(spoken);
   const lang={English:"en-US",Urdu:"ur-PK",Hindi:"hi-IN",Malay:"ms-MY",Arabic:"ar-SA",Spanish:"es-ES",French:"fr-FR",Indonesian:"id-ID"}[$("language").value]||"en-US";
-  u.lang=lang;u.rate=1.02;u.pitch=.88+(lead%4)*.12;window.speechSynthesis.speak(u);
+  const voice=window.speechSynthesis.getVoices().find(v=>v.lang.toLowerCase().startsWith(lang.slice(0,2)));
+  speakInChunks(spoken,lang,voice,1.0);
  }
 }
 $("play").onclick=()=>startDirector();
 $("pause").onclick=()=>{playing=false;directorOn=false;window.speechSynthesis?.pause();$("sceneaction").textContent="Preview paused"};
+let activeRecorder=null,recordedChunks=[],recordingExport=false,exportObjectUrl=null;
+function finishExport(){if(activeRecorder&&activeRecorder.state!=="inactive")activeRecorder.stop();}
+$("exportVideo").onclick=()=>{
+ const status=$("exportStatus"),button=$("exportVideo"),download=$("downloadVideo");
+ if(!generatedScenes.length){status.textContent="Generate a cartoon first, then export the finished scene sequence.";return;}
+ if(!canvas.captureStream||typeof MediaRecorder==="undefined"){status.textContent="This browser cannot record the 3D canvas. Try the latest Chrome on Android or desktop.";return;}
+ if(recordingExport)return;
+ let stream;try{stream=canvas.captureStream(30)}catch(error){status.textContent="Could not start recording: "+error.message;return;}
+ const mimeTypes=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm","video/mp4"];
+ const mimeType=mimeTypes.find(type=>MediaRecorder.isTypeSupported?.(type));
+ try{activeRecorder=mimeType?new MediaRecorder(stream,{mimeType}):new MediaRecorder(stream)}
+ catch(error){stream.getTracks().forEach(track=>track.stop());status.textContent="This phone browser does not support video recording: "+error.message;return;}
+ recordedChunks=[];recordingExport=true;button.disabled=true;download.hidden=true;
+ activeRecorder.ondataavailable=event=>{if(event.data&&event.data.size)recordedChunks.push(event.data)};
+ activeRecorder.onerror=()=>{recordingExport=false;button.disabled=false;status.textContent="Video recording failed. Try the latest Chrome or close other apps.";stream.getTracks().forEach(track=>track.stop())};
+ activeRecorder.onstop=()=>{
+  recordingExport=false;button.disabled=false;stream.getTracks().forEach(track=>track.stop());
+  const type=activeRecorder.mimeType||"video/webm",blob=new Blob(recordedChunks,{type});
+  if(!blob.size){status.textContent="The recording was empty. Please try again.";return;}
+  if(exportObjectUrl)URL.revokeObjectURL(exportObjectUrl);
+  exportObjectUrl=URL.createObjectURL(blob);
+  const ext=type.includes("mp4")?"mp4":"webm";
+  download.href=exportObjectUrl;download.download="hasnx-ai-vid-cartoon."+ext;download.textContent="⬇ Download video ("+ext.toUpperCase()+")";download.hidden=false;
+  status.textContent="Your video is ready. Tap Download video to save it. This export contains the 3D animation; voice audio is not embedded yet.";
+  activeRecorder=null;
+ };
+ try{activeRecorder.start(1000);status.textContent="Recording your cartoon… Keep this page open until it finishes.";startDirector()}
+ catch(error){recordingExport=false;button.disabled=false;stream.getTracks().forEach(track=>track.stop());status.textContent="Could not begin recording: "+error.message}
+};
 $("reset").onclick=()=>{directorOn=false;window.speechSynthesis?.cancel();actors.forEach((a,i)=>{a.position.set((i-(actors.length-1)/2)*1.45,0,0);a.rotation.set(0,0,0);a.userData.action="idle"});camera.position.set(0,3.5,Math.max(8,Math.min(23,8+actors.length*.35)));camera.lookAt(0,1,0);clock.start();playing=true;$("sceneaction").textContent="Scene reset · press Play for automatic directing"};
 const beats=[["Arrival","The friends enter the lively market together."],["The request","Ayaan asks the shopkeeper about a giant watermelon."],["The mix-up","Zara misunderstands the price and reacts dramatically."],["The punchline","The shopkeeper and nearby customers laugh together."]];
 function renderBoard(){ $("storyboard").replaceChildren();beats.forEach((beat,i)=>{const card=document.createElement("article");card.className="sceneCard";const title=document.createElement("b");title.textContent=String(i+1).padStart(2,"0")+" · "+beat[0];const description=document.createElement("p");description.textContent=beat[1];card.append(title,description);$("storyboard").append(card)})}
@@ -743,14 +782,12 @@ $("speak").onclick=()=>{
  if(!text){$("voiceStatus").textContent="Add or generate a narration script first.";return}
  if(!("speechSynthesis" in window)){$("voiceStatus").textContent="Speech narration is not supported in this browser.";return}
  window.speechSynthesis.cancel();
- const utterance=new SpeechSynthesisUtterance(text);
  const voice=window.speechSynthesis.getVoices().find(v=>v.name===$("voiceSelect").value);
- if(voice){utterance.voice=voice;utterance.lang=voice.lang}
- utterance.rate=Number($("voiceRate").value)||1;
- utterance.onstart=()=>{$("voiceStatus").textContent="Narration preview is playing."};
- utterance.onend=()=>{$("voiceStatus").textContent="Narration preview finished. Choose another voice or edit the script."};
- utterance.onerror=()=>{$("voiceStatus").textContent="This voice could not play. Try another available voice."};
- window.speechSynthesis.speak(utterance);
+ const lang=voice?.lang||({English:"en-US",Urdu:"ur-PK",Hindi:"hi-IN",Malay:"ms-MY",Arabic:"ar-SA",Spanish:"es-ES",French:"fr-FR",Indonesian:"id-ID"}[$("language").value]||"en-US");
+ $("voiceStatus").textContent="Narration preview is playing in short connected sections…";
+ speakInChunks(text,lang,voice,Number($("voiceRate").value)||1);
+ const estimated=Math.max(2500,text.split(/\s+/).length*420);
+ window.setTimeout(()=>{if(!window.speechSynthesis.speaking)$("voiceStatus").textContent="Narration preview finished. Choose another voice or edit the script."},estimated);
 };
 $("stopSpeak").onclick=()=>{window.speechSynthesis?.cancel();$("voiceStatus").textContent="Narration stopped."};
 $("plan").onclick=async()=>{
