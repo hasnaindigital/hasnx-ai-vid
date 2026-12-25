@@ -228,6 +228,115 @@ function makeMarket(promptText="market"){
  }
  for(const x of [-8,8]){add(new THREE.CylinderGeometry(.045,.06,2.4,10),"#3a4658",x,1.2,-1);add(new THREE.SphereGeometry(.16,12,10),"#ffe5a2",x,2.45,-1);}
  if(kind!=="space"&&kind!=="beach"&&kind!=="forest"){for(const x of [-7,7]){add(new THREE.CylinderGeometry(.12,.16,1.1,10),"#765038",x,.55,-3);add(new THREE.SphereGeometry(.85,18,14),"#4e9959",x,1.65,-3);}}
+ // Detailed environment pass: architectural depth, believable street surfaces and natural set dressing.
+ if(["town","market","school","home"].includes(kind)){
+  // Asphalt road with lane paint, curb stones and individual pavement slabs.
+  add(new THREE.BoxGeometry(34,.075,5.2),"#555b60",0,-.035,4.8);
+  add(new THREE.BoxGeometry(34,.16,.42),"#b9b4a8",0,.02,2.05);
+  add(new THREE.BoxGeometry(34,.16,.42),"#b9b4a8",0,.02,7.48);
+  for(let i=0;i<18;i++){
+   const x=-16+i*1.9;
+   add(new THREE.BoxGeometry(1.05,.018,.12),"#e8dfc6",x,.012,4.8);
+   add(new THREE.BoxGeometry(1.65,.025,.42),"#d0c9bb",x,.11,1.82);
+   add(new THREE.BoxGeometry(1.65,.025,.42),"#d0c9bb",x,.11,7.72);
+  }
+  // Layered facade trim, recessed windows, glass highlights and rooftop details.
+  for(let i=0;i<5;i++){
+   const x=-9+i*4.5,h=2.3+(i%3)*.65;
+   add(new THREE.BoxGeometry(3.38,.16,.66),"#eee3d1",x,h+.13,-7.72);
+   add(new THREE.BoxGeometry(3.42,.09,.66),"#8b7562",x,.12,-7.72);
+   for(const wx of [-.82,.82]){
+    add(new THREE.BoxGeometry(.72,.82,.12),"#4d6574",x+wx,1.28,-7.57);
+    add(new THREE.BoxGeometry(.57,.67,.035),"#91c8dc",x+wx,1.3,-7.48);
+    add(new THREE.BoxGeometry(.055,.82,.15),"#e8d8c1",x+wx-.37,1.28,-7.48);
+    add(new THREE.BoxGeometry(.055,.82,.15),"#e8d8c1",x+wx+.37,1.28,-7.48);
+    add(new THREE.BoxGeometry(.78,.07,.2),"#d8c6ad",x+wx, .86,-7.43);
+    add(new THREE.BoxGeometry(.035,.7,.04),"#f5eee1",x+wx,1.28,-7.43);
+   }
+   // Rooftop parapet and a small water tank / vent make silhouettes less toy-like.
+   add(new THREE.BoxGeometry(3.3,.18,.55),"#d8d0c4",x,h+.3,-8);
+   if(i%2===0){
+    add(new THREE.CylinderGeometry(.28,.28,.48,16),"#8a969a",x+.95,h+.62,-8.1);
+    add(new THREE.CylinderGeometry(.3,.3,.07,16),"#c4c9c7",x+.95,h+.88,-8.1);
+   }else{
+    add(new THREE.BoxGeometry(.55,.35,.42),"#aeb7b6",x-.95,h+.5,-8.05);
+    add(new THREE.BoxGeometry(.62,.08,.48),"#68767c",x-.95,h+.7,-8.05);
+   }
+  }
+  // Shopfront awnings and signboards with layered trim.
+  for(let i=0;i<4;i++){
+   const x=-7.2+i*4.8;
+   add(new THREE.BoxGeometry(2.35,.16,.82),i%2?"#b84e42":"#d49b45",x,2.1,-2.55);
+   for(let k=0;k<7;k++)add(new THREE.BoxGeometry(.32,.18,.86),k%2?"#f2dfc0":"#b84e42",x-1.02+k*.34,1.96,-2.55);
+   add(new THREE.BoxGeometry(1.55,.55,.14),"#f3e7d2",x,2.92,-2.68);
+   add(new THREE.BoxGeometry(1.37,.36,.05),"#536b70",x,2.92,-2.58);
+   add(new THREE.BoxGeometry(.08,.68,.1),"#725947",x-.82,2.53,-2.6);
+   add(new THREE.BoxGeometry(.08,.68,.1),"#725947",x+.82,2.53,-2.6);
+  }
+  // Planters, shrubs and varied tree crowns add foreground/background depth.
+  for(let i=0;i<10;i++){
+   const x=-10+i*2.2,z=i%2?-.2:8.2;
+   add(new THREE.BoxGeometry(.72,.34,.62),"#9b8065",x,.22,z);
+   for(let j=0;j<3;j++)add(new THREE.SphereGeometry(.25,12,10),["#54865a","#6b9b5f","#3f754c"][j],x-.2+j*.2,.55,z,.9,1.1,.9);
+  }
+  for(const x of [-11,11]){
+   add(new THREE.CylinderGeometry(.16,.23,2.8,12),"#70513a",x,1.4,-1.8);
+   for(const [dx,dy,dz,scale] of [[0,3.1,0,1.05],[-.55,2.85,.12,.72],[.58,2.9,-.08,.78],[0,3.65,-.12,.72]]){
+    add(new THREE.IcosahedronGeometry(.78,2),"#4d8953",x+dx,dy,-1.8+dz,scale,scale*.9,scale);
+   }
+  }
+ }
+ if(kind==="forest"){
+  // Dense layered woodland: bark trunks, branching limbs, clustered foliage, stones and ground cover.
+  for(let i=0;i<24;i++){
+   const x=-13+(i*17%26),z=-3-(i%7)*2.25,scale=.75+(i%4)*.16;
+   add(new THREE.CylinderGeometry(.12*scale,.2*scale,2.1*scale,12),"#68452f",x,1.05*scale,z);
+   for(const side of [-1,1]){
+    const branch=add(new THREE.CylinderGeometry(.045,.075,.95*scale,8),"#765038",x+side*.28,1.8*scale,z);
+    branch.rotation.z=side*.62;
+   }
+   for(let j=0;j<7;j++){
+    const angle=j*Math.PI*2/7,rad=.42+(j%2)*.13;
+    add(new THREE.IcosahedronGeometry(.68,2),["#397b49","#4b9050","#5b9a55","#347346"][j%4],x+Math.cos(angle)*rad,2.45*scale+(j%3)*.18,z+Math.sin(angle)*rad,.85*scale,1.02*scale,.88*scale);
+   }
+   for(let j=0;j<3;j++)add(new THREE.DodecahedronGeometry(.22,0),"#8b8979",x-.35+j*.34,.18,z+.25,1.3,.65,1);
+  }
+  // Fern-like plants and patches of grass close to the camera.
+  for(let i=0;i<38;i++){
+   const x=-13+(i*19%26),z=.2+(i%6)*.42;
+   for(let j=0;j<3;j++){
+    const leaf=add(new THREE.ConeGeometry(.09,.52,6),j%2?"#4f914e":"#6eaa58",x+(j-1)*.13,.27,z);
+    leaf.rotation.z=(j-1)*.42;
+   }
+  }
+ }
+ if(kind==="beach"){
+  // A layered shoreline with wet sand, foam bands and scattered smooth stones.
+  add(new THREE.BoxGeometry(34,.025,1.1),"#d5c18f",0,.025,-5.5);
+  for(let i=0;i<9;i++){
+   const z=-7.2-i*.62;
+   const wave=add(new THREE.BoxGeometry(30,.025,.055),"#d8f5f5",0,.045,z);
+   wave.rotation.y=(i%2?-.025:.025);
+  }
+  for(let i=0;i<22;i++){
+   const x=-12+(i*11%24),z=-2-(i%5)*.7;
+   add(new THREE.DodecahedronGeometry(.13,1),i%2?"#a99c85":"#d0c2a6",x,.12,z,1.6,.55,1);
+  }
+ }
+ if(kind==="home"||kind==="school"){
+  // Interior furnishing: skirting, wall frames, lamps, desks and grounded furniture.
+  add(new THREE.BoxGeometry(18,.16,.22),"#a77c59",0,.18,-5.28);
+  for(const x of [-6,0,6]){
+   add(new THREE.BoxGeometry(1.8,1.25,.08),"#8b6248",x,3.7,-5.28);
+   add(new THREE.BoxGeometry(1.58,1.04,.035),"#9fc7d2",x,3.7,-5.22);
+  }
+  for(const x of [-6.5,6.5]){
+   add(new THREE.CylinderGeometry(.045,.06,2.1,10),"#5b5149",x,1.05,-1.2);
+   add(new THREE.CylinderGeometry(.32,.28,.08,16),"#d8b77f",x,2.15,-1.2);
+   add(new THREE.SphereGeometry(.22,14,10),"#f7d99a",x,2.34,-1.2);
+  }
+ }
+
 }
 function arrangeActors(){
  actors.forEach((actor,i)=>{const spacing=Math.min(1.45,8/Math.max(actors.length-1,1));actor.position.x=(i-(actors.length-1)/2)*spacing;});
