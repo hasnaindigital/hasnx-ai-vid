@@ -532,6 +532,8 @@ function renderCast(){
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 new ResizeObserver(resize).observe(stage);resize();
 let directorOn=false,directorStartedAt=0,lastBeat=-1;
+// Export state must exist before loop() starts and reads recordingExport.
+let activeRecorder=null,recordedChunks=[],recordingExport=false,exportObjectUrl=null;
 function loop(){
  requestAnimationFrame(loop);const t=clock.getElapsedTime();
  updateEffects(t);
@@ -726,7 +728,7 @@ function directorUpdate(t){
 }
 $("play").onclick=()=>startDirector();
 $("pause").onclick=()=>{playing=false;directorOn=false;window.speechSynthesis?.pause();$("sceneaction").textContent="Preview paused"};
-let activeRecorder=null,recordedChunks=[],recordingExport=false,exportObjectUrl=null;
+
 function finishExport(){if(activeRecorder&&activeRecorder.state!=="inactive")activeRecorder.stop();}
 $("exportVideo").onclick=()=>{
  const status=$("exportStatus"),button=$("exportVideo"),download=$("downloadVideo");
