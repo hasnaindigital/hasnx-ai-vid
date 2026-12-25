@@ -21,7 +21,7 @@ let cast=[...starter];
 function material(color){return new THREE.MeshStandardMaterial({color,roughness:.72})}
 function makeActor(character,index){
  const root=new THREE.Group(),shirt=material(character.color||"#8b79ff"),skin=material("#d9a17e"),pants=material(index%2?"#253957":"#34445f"),hairMat=material(index%2?"#241b18":"#34251f");
- const profiles=[{scale:1.04,skin:"#d9a17e",pants:"#34445f",hair:"#34251f",style:"confident"},{scale:.96,skin:"#e8b894",pants:"#263d56",hair:"#241b18",style:"curious"},{scale:1.08,skin:"#b97855",pants:"#3b344d",hair:"#211b20",style:"expressive"},{scale:.92,skin:"#c98d6b",pants:"#314a3f",hair:"#493024",style:"shy"}];const profile=profiles[index%profiles.length];skin.color.set(profile.skin);pants.color.set(profile.pants);hairMat.color.set(profile.hair);root.scale.setScalar(profile.scale);
+ const profiles=[{scale:1,skin:"#d9a17e",pants:"#34445f",hair:"#34251f",style:"confident"},{scale:1,skin:"#e8b894",pants:"#263d56",hair:"#241b18",style:"curious"},{scale:1,skin:"#b97855",pants:"#3b344d",hair:"#211b20",style:"expressive"},{scale:1,skin:"#c98d6b",pants:"#314a3f",hair:"#493024",style:"shy"}];const profile=profiles[index%profiles.length];skin.color.set(profile.skin);pants.color.set(profile.pants);hairMat.color.set(profile.hair);root.scale.setScalar(1);
  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(index===2?.35:.31,index===2?.58:.52,7,14),shirt);torso.position.y=1.12;root.add(torso);
  const neck=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,.16,12),skin);neck.position.y=1.48;root.add(neck);
  const headPivot=new THREE.Group();headPivot.position.y=1.66;root.add(headPivot);
@@ -34,6 +34,16 @@ function makeActor(character,index){
  for(const x of [-.115,.115]){const eyeWhite=new THREE.Mesh(new THREE.SphereGeometry(.055,12,10),material("#fffaf0"));eyeWhite.position.set(x,.015,.285);headPivot.add(eyeWhite);const pupil=new THREE.Mesh(new THREE.SphereGeometry(.026,10,8),material("#182337"));pupil.position.set(x,.012,.331);headPivot.add(pupil)}
  const nose=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),skin);nose.position.set(0,-.055,.31);headPivot.add(nose);
  const smile=new THREE.Mesh(new THREE.TorusGeometry(.07,.012,6,18,Math.PI),material("#713f3c"));smile.position.set(0,-.14,.285);smile.rotation.z=Math.PI;headPivot.add(smile);
+
+ // Extra silhouette details: jacket front, collar, belt and expressive brows.
+ const jacketEdge=material("#ffffff");
+ for(const side of [-1,1]){
+  const lapel=new THREE.Mesh(new THREE.BoxGeometry(.09,.42,.055),jacketEdge);
+  lapel.position.set(side*.12,1.22,.29);lapel.rotation.z=side*.22;root.add(lapel);
+ }
+ const belt=new THREE.Mesh(new THREE.CylinderGeometry(.205,.205,.07,24),material("#252b3a"));
+ belt.position.y=.82;root.add(belt);
+
  const arms=[],legs=[];
  for(const x of [-.39,.39]){const pivot=new THREE.Group();pivot.position.set(x,1.34,0);root.add(pivot);const sleeve=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.3,5,10),shirt);sleeve.position.y=-.13;pivot.add(sleeve);const forearm=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.25,5,10),skin);forearm.position.set(0,-.37,.015);pivot.add(forearm);const hand=new THREE.Mesh(new THREE.SphereGeometry(.09,12,10),skin);hand.position.set(0,-.54,.02);pivot.add(hand);arms.push(pivot)}
  for(const x of [-.16,.16]){const pivot=new THREE.Group();pivot.position.set(x,.82,0);root.add(pivot);const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.115,.48,6,10),pants);leg.position.y=-.29;pivot.add(leg);const shoe=new THREE.Mesh(new THREE.BoxGeometry(.22,.12,.36),material("#20283a"));shoe.position.set(0,-.57,.08);pivot.add(shoe);legs.push(pivot)}
@@ -82,8 +92,8 @@ function loop(){
  if(playing)directorUpdate(t);
  if(playing)actors.forEach((actor,i)=>{
   const p=actor.userData,phase=t*(p.style==="confident"?6.2:p.style==="curious"?7.8:p.style==="expressive"?8.4:5.6)+p.phase;
-  if(p.action==="walk"||p.action==="approach"){
-   const duration=2.4,progress=Math.min(1,(t-p.actionAt)/duration);
+  if(p.action==="walk"||p.action==="approach"||p.action==="run"){
+   const duration=p.action==="run"?1.3:2.6,progress=Math.min(1,(t-p.actionAt)/duration);
    actor.position.lerpVectors(p.start,p.target,progress);
    actor.rotation.y=Math.atan2(p.target.x-p.start.x,p.target.z-p.start.z);
    if(progress>=1)p.action="idle";
@@ -96,6 +106,11 @@ function loop(){
    p.arms.forEach((a,j)=>{a.rotation.x*=.8;a.rotation.z*=.8});
   }
   if(p.action==="wave"){p.arms[1].rotation.z=-1.7+Math.sin(t*9)*.3}
+  if(p.action==="point"){p.arms[1].rotation.z=-1.25;p.head.rotation.y=Math.sin(t*2)*.08}
+  if(p.action==="cheer"){p.arms[0].rotation.z=1.9+Math.sin(t*8)*.18;p.arms[1].rotation.z=-1.9-Math.sin(t*8)*.18}
+  if(p.action==="laugh"){p.head.rotation.x=Math.sin(t*9)*.11;p.arms.forEach((a,j)=>a.rotation.z=(j===0?.55:-.55)+Math.sin(t*7)*.12)}
+  if(p.action==="think"){p.head.rotation.z=.08;p.arms[1].rotation.z=-.9}
+  if(p.action==="react"){p.head.rotation.x=-.08+Math.sin(t*5)*.04;p.arms[0].rotation.z=.35;p.arms[1].rotation.z=-.35}
   if(p.action==="talk"||p.action==="explain"){p.arms[0].rotation.z=.7+Math.sin(t*5)*.2;p.arms[1].rotation.z=-.7-Math.sin(t*5)*.2;p.head.rotation.x=Math.sin(t*4)*.035}
   if(p.action==="nod"){p.head.rotation.x=Math.sin(t*8)*.13}
   if(p.action==="idle"){p.head.rotation.y=Math.sin(t*(p.style==="curious"?1.5:.8)+i)*.08;p.head.rotation.x=Math.sin(t*.9+p.phase)*.025}
@@ -120,7 +135,29 @@ $("characterForm").addEventListener("submit",event=>{
 });
 function directAction(actor,action,targetX){const p=actor.userData,now=clock.getElapsedTime();p.action=action;p.actionAt=now;p.start.copy(actor.position);p.target.set(targetX??actor.position.x,0,actor.position.z);}
 function startDirector(){if(!actors.length)return;clock.start();directorStartedAt=clock.getElapsedTime();lastBeat=-1;directorOn=true;playing=true;window.speechSynthesis?.cancel();$("sceneaction").textContent="Auto Director is staging the story…";}
-function directorUpdate(t){if(!directorOn||!actors.length)return;const scenes=generatedScenes.length?generatedScenes:[{title:"Market arrival",text:"The friends walk into the lively market and look around."},{title:"A curious question",text:"The visitor asks about the giant watermelon while Zara reacts with curiosity."},{title:"A friendly explanation",text:"The salesman explains the offer with a cheerful gesture."},{title:"A funny surprise",text:"Everyone reacts, laughs and celebrates the funny mix-up."}];const beat=Math.floor((t-directorStartedAt)/5.2);if(beat===lastBeat)return;if(beat>=scenes.length){directorOn=false;$("sceneaction").textContent="Director finished this preview. Press Play to watch again.";return;}lastBeat=beat;const sceneBeat=scenes[beat],speaker=actors[beat%actors.length];$("scenetitle").textContent=sceneBeat.title||("Scene "+(beat+1));$("sceneaction").textContent=(speaker.userData.name||"Character")+" is leading · the cast is reacting naturally";actors.forEach((actor,i)=>{if(actor===speaker){directAction(actor,beat%3===0?"walk":"talk",[-1.5,0,1.5,0][beat%4]);}else{directAction(actor,i%2===0?"nod":"idle",actor.position.x);}});const line=sceneBeat.text||sceneBeat.description||"";if(line&&"speechSynthesis" in window){window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(line);const lang={English:"en-US",Urdu:"ur-PK",Hindi:"hi-IN",Malay:"ms-MY",Arabic:"ar-SA",Spanish:"es-ES",French:"fr-FR",Indonesian:"id-ID"}[$("language").value]||"en-US";u.lang=lang;u.rate=1.02;window.speechSynthesis.speak(u);}}
+function directorUpdate(t){
+ if(!directorOn||!actors.length)return;
+ const scenes=generatedScenes.length?generatedScenes:[{title:"Arrival",text:"The friends walk into the lively town and look around."},{title:"A question",text:"One friend asks a question while the others listen."},{title:"An explanation",text:"The shopkeeper explains with expressive hand gestures."},{title:"A funny surprise",text:"Everyone reacts, laughs and celebrates."}];
+ const beat=Math.floor((t-directorStartedAt)/5.8);
+ if(beat===lastBeat)return;
+ if(beat>=scenes.length){directorOn=false;$("sceneaction").textContent="Preview complete · press Play to watch again";return;}
+ lastBeat=beat;
+ const s=scenes[beat],line=String(s.text||s.description||""),lower=line.toLowerCase();
+ $("scenetitle").textContent=s.title||("Scene "+(beat+1));
+ const roleWords=["salesman","shopkeeper","teacher","doctor","guide","host","customer","visitor","friend","hero"];
+ let speakerIndex=actors.findIndex(a=>roleWords.some(w=>(a.userData.role+" "+a.userData.name).toLowerCase().includes(w)&&lower.includes(w)));
+ if(speakerIndex<0)speakerIndex=beat%actors.length;
+ const action=/run|chase|rush/.test(lower)?"run":/walk|enter|arrive|approach|leave/.test(lower)?"walk":/wave|welcome|greet|hello/.test(lower)?"wave":/laugh|joke|funny|giggle/.test(lower)?"laugh":/point|show|present/.test(lower)?"point":/think|wonder|confus|question|curious/.test(lower)?"think":/explain|teach|describe|tell|answer|say|speak|ask/.test(lower)?"talk":/celebrate|cheer|win|excited/.test(lower)?"cheer":"react";
+ actors.forEach((actor,i)=>{
+  if(i===speakerIndex){directAction(actor,action,[-1.8,-.6,.7,1.7][beat%4]);}
+  else if(/listen|watch|hear|question|explain|answer/.test(lower)){directAction(actor,i%2===0?"think":"nod",actor.position.x);}
+  else if(/laugh|funny|surprise|shock|wow/.test(lower)){directAction(actor,"laugh",actor.position.x);}
+  else if(/walk|enter|arrive|travel|journey/.test(lower)){directAction(actor,"walk",actor.position.x+(i%2?-.55:.55));}
+  else{directAction(actor,i%2===0?"react":"idle",actor.position.x);}
+ });
+ $("sceneaction").textContent=actors[speakerIndex].userData.name+" leads · other characters listen and react";
+ if(line&&"speechSynthesis" in window){window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(line);const lang={English:"en-US",Urdu:"ur-PK",Hindi:"hi-IN",Malay:"ms-MY",Arabic:"ar-SA",Spanish:"es-ES",French:"fr-FR",Indonesian:"id-ID"}[$("language").value]||"en-US";u.lang=lang;u.rate=1.02;window.speechSynthesis.speak(u);}
+}
 $("play").onclick=()=>startDirector();
 $("pause").onclick=()=>{playing=false;directorOn=false;window.speechSynthesis?.pause();$("sceneaction").textContent="Preview paused"};
 $("reset").onclick=()=>{directorOn=false;window.speechSynthesis?.cancel();actors.forEach((a,i)=>{a.position.set((i-(actors.length-1)/2)*1.45,0,0);a.rotation.set(0,0,0);a.userData.action="idle"});camera.position.set(0,3.5,Math.max(8,Math.min(23,8+actors.length*.35)));camera.lookAt(0,1,0);clock.start();playing=true;$("sceneaction").textContent="Scene reset · press Play for automatic directing"};
@@ -173,9 +210,9 @@ $("plan").onclick=async()=>{
   $("sceneTotal")?.replaceChildren(document.createTextNode(String(data.scenes.length).padStart(2,"0")));
   $("scenetitle").textContent=data.scenes[0]?.title||"Your cartoon";
   $("sceneaction").textContent=data.scenes[0]?.text||"AI story plan ready";
-  $("planstatus").textContent="AI story plan created! "+data.scenes.length+" scenes are ready. Press Play preview — the scene director will choreograph the cast automatically.";
+  $("planstatus").textContent="AI story plan created! "+data.scenes.length+" scenes are ready. Starting automatic directing…";\n  startDirector();
  }catch(error){$("planstatus").textContent="Could not generate the AI story: "+error.message+". Check the story service and try again."}
- finally{$("plan").disabled=false;$("plan").textContent="✦ Generate AI story plan"}
+ finally{$("plan").disabled=false;$("plan").textContent="✦ Generate cartoon"}
 };
 document.querySelectorAll(".mode").forEach(button=>button.addEventListener("click",()=>{document.querySelectorAll(".mode").forEach(x=>x.classList.remove("active"));button.classList.add("active");const label=button.innerText.toLowerCase();if(label.includes("narrated"))$("narration").scrollIntoView({behavior:"smooth"});else $("prompt").focus()}));
 
