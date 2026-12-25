@@ -53,13 +53,47 @@ function makeActor(character,index){
  if(hairStyle==="curly"||hairStyle==="spiky"){for(let n=0;n<5;n++){const a=n*Math.PI*2/5,x=Math.cos(a)*.23,z=Math.sin(a)*.12;const tuft=new THREE.Mesh(hairStyle==="spiky"?new THREE.ConeGeometry(.105,.28,8):new THREE.SphereGeometry(.14,12,10),hairMat);tuft.position.set(x,.28,z);if(hairStyle==="spiky")tuft.rotation.z=-Math.cos(a)*.45;headPivot.add(tuft);}}
  else if(hairStyle==="long"){for(const side of [-1,1]){const lock=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.38,5,10),hairMat);lock.position.set(side*.29,-.13,-.02);headPivot.add(lock);}}
  else if(hairStyle==="bun"){const bun=new THREE.Mesh(new THREE.SphereGeometry(.17,16,12),hairMat);bun.position.set(0,.38,-.15);headPivot.add(bun);}
- for(const x of [-.125,.125]){const white=new THREE.Mesh(new THREE.SphereGeometry(.075,16,12),material("#fffaf0"));white.position.set(x,.025,.323);headPivot.add(white);const pupil=new THREE.Mesh(new THREE.SphereGeometry(.036,12,10),material("#182337"));pupil.position.set(x,.02,.38);headPivot.add(pupil);}
+ for(const x of [-.125,.125]){
+  const socket=new THREE.Mesh(new THREE.SphereGeometry(.105,20,16),material("#b98568"));socket.scale.set(1.08,1.18,.45);socket.position.set(x,.025,.305);headPivot.add(socket);
+  const white=new THREE.Mesh(new THREE.SphereGeometry(.083,24,18),material("#fffaf4"));white.scale.set(1.04,1.12,.72);white.position.set(x,.025,.337);headPivot.add(white);
+  const iris=new THREE.Mesh(new THREE.SphereGeometry(.047,20,16),material(look.eyeColor||"#70452f"));iris.position.set(x,.022,.397);headPivot.add(iris);
+  const pupil=new THREE.Mesh(new THREE.SphereGeometry(.027,16,12),material("#17151a"));pupil.position.set(x,.022,.424);headPivot.add(pupil);
+  const glint=new THREE.Mesh(new THREE.SphereGeometry(.012,10,8),material("#ffffff"));glint.position.set(x-.012,.043,.445);headPivot.add(glint);
+ }
  const nose=new THREE.Mesh(new THREE.SphereGeometry(.05,12,10),skin);nose.position.set(0,-.07,.34);headPivot.add(nose);
  const smile=new THREE.Mesh(new THREE.TorusGeometry(.085,.014,8,20,Math.PI),material("#713f3c"));smile.position.set(0,-.16,.315);smile.rotation.z=Math.PI;headPivot.add(smile);
  const brows=material(look.hairColor||"#34251f");for(const x of [-.13,.13]){const brow=new THREE.Mesh(new THREE.BoxGeometry(.105,.025,.025),brows);brow.position.set(x,.145,.34);headPivot.add(brow);}
  // Extra face and costume details for a polished original cartoon finish.
- for(const x of [-.22,.22]){const cheek=new THREE.Mesh(new THREE.SphereGeometry(.055,12,10),material("#e99588"));cheek.position.set(x,-.105,.29);headPivot.add(cheek);}
- const collar=new THREE.Mesh(new THREE.TorusGeometry(.17,.035,8,24),material(look.accentColor||"#f4d27a"));collar.position.y=1.42;root.add(collar);
+ for(const x of [-.22,.22]){
+  const ear=new THREE.Mesh(new THREE.SphereGeometry(.09,16,12),skin);ear.scale.set(.62,1,.48);ear.position.set(x*1.62,-.005,.015);headPivot.add(ear);
+  const cheek=new THREE.Mesh(new THREE.SphereGeometry(.055,16,12),material("#e99588"));cheek.position.set(x,-.105,.29);headPivot.add(cheek);
+ }
+ const beardStyle=String(look.beard||"none").toLowerCase();
+ if(beardStyle!=="none"&&beardStyle!=="clean-shaven"){
+  const beard=new THREE.Mesh(new THREE.SphereGeometry(.205,24,18),hairMat);
+  beard.scale.set(.91,.62,.42);beard.position.set(0,-.225,.235);headPivot.add(beard);
+  const moustache=new THREE.Mesh(new THREE.SphereGeometry(.095,16,12),hairMat);
+  moustache.scale.set(1.65,.42,.55);moustache.position.set(0,-.125,.345);headPivot.add(moustache);
+ }
+ const headwear=String(look.headwear||look.accessory||"").toLowerCase();
+ if(/turban|keffiyeh|headscarf|ghutra/.test(headwear)){
+  const cloth=material(look.headwearColor||"#f3eee3");
+  const wrap=new THREE.Mesh(new THREE.SphereGeometry(.405,32,22,0,Math.PI*2,0,Math.PI*.73),cloth);wrap.position.set(0,.12,-.005);headPivot.add(wrap);
+  const band=new THREE.Mesh(new THREE.TorusGeometry(.365,.045,12,40),material(look.bandColor||"#262329"));band.position.set(0,.205,.015);band.rotation.x=.08;headPivot.add(band);
+  for(const side of [-1,1]){
+   const drape=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.42,8,16),cloth);drape.position.set(side*.285,-.12,-.015);drape.rotation.z=side*-.12;headPivot.add(drape);
+  }
+ }else if(/cap|hat/.test(headwear)){
+  const cap=new THREE.Mesh(new THREE.SphereGeometry(.39,24,16,0,Math.PI*2,0,Math.PI*.42),material(look.headwearColor||"#344b77"));cap.position.y=.2;headPivot.add(cap);
+ }
+ const outfitStyle=String(look.outfitStyle||"").toLowerCase();
+ if(/robe|thobe|tunic|long shirt/.test(outfitStyle)){
+  const robe=new THREE.Mesh(new THREE.CapsuleGeometry(.355,.7,10,20),shirt);robe.scale.set(1.02,1.02,.96);robe.position.set(0,1.02,.015);root.add(robe);
+  const seam=new THREE.Mesh(new THREE.BoxGeometry(.018,.62,.012),material(look.accentColor||"#e9dfce"));seam.position.set(0,1.13,.355);root.add(seam);
+ }else{
+  const trim=new THREE.Mesh(new THREE.BoxGeometry(.46,.07,.045),material(look.accentColor||"#f4d27a"));trim.position.set(0,1.37,.315);root.add(trim);
+ }
+ const collar=new THREE.Mesh(new THREE.TorusGeometry(.17,.025,8,24),material(look.accentColor||"#f4d27a"));collar.position.y=1.42;root.add(collar);
  for(let n=0;n<2;n++){const button=new THREE.Mesh(new THREE.SphereGeometry(.025,8,8),material("#f8e8bf"));button.position.set(0,1.23-n*.16,.333);root.add(button);}
  const arms=[],legs=[];
  const armSpread=silhouette==="round"?.49:silhouette==="slim"?.37:.43;
