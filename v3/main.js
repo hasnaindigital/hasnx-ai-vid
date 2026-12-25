@@ -226,6 +226,12 @@ function makeMarket(promptText="market"){
      add(new THREE.BoxGeometry(.72,.85,.12),"#526b80",x,1.18,z-.28);
     }
    }
+   if(/food|eat|dining|meal|breakfast|lunch|dinner/.test(p)){
+    add(new THREE.BoxGeometry(3.6,.16,1.8),"#8a674f",0,1.05,-2.35);
+    for(const x of [-1.25,1.25])for(const z of [-2.95,-1.75])add(new THREE.BoxGeometry(.1,.85,.1),"#4e5964",x,.52,z);
+    for(const x of [-1,0,1])add(new THREE.CylinderGeometry(.28,.28,.035,20),"#f3eee4",x,1.16,-2.35);
+    add(new THREE.CylinderGeometry(.12,.12,.3,16),"#e8edf0",1.15,1.32,-1.95);
+   }
   }else{
    // Apartment bedroom with a real bed, wardrobe, bedside lamp, rug and sofa.
    add(new THREE.BoxGeometry(3.8,.42,2.7),"#805a42",-2.5,.65,-2.7);
@@ -374,6 +380,12 @@ function makeMarket(promptText="market"){
   add(new THREE.CylinderGeometry(.13,.13,.32,18),"#e7ecee",1.0,1.34,-.75);
   add(new THREE.CylinderGeometry(.15,.15,.035,18),"#d9e3e8",1.0,1.51,-.75);
   add(new THREE.BoxGeometry(.32,.04,.22),"#d9e3e8",-1.0,1.2,-.75);
+ }
+ if(kind==="market"&&/food|eat|dining|meal|restaurant|cafe|breakfast|lunch|dinner/.test(p)){
+  add(new THREE.BoxGeometry(3.0,.14,1.5),"#8b6044",0,.95,-1.7);
+  for(const x of [-1.1,1.1])for(const z of [-2.15,-1.25])add(new THREE.BoxGeometry(.1,.78,.1),"#57463a",x,.42,z);
+  for(const x of [-.85,.0,.85])add(new THREE.CylinderGeometry(.27,.27,.035,20),"#f4eee4",x,1.04,-1.7);
+  add(new THREE.CylinderGeometry(.12,.12,.28,16),"#e5ecef",1.15,1.2,-1.3);
  }
  if(kind==="school"){
   add(new THREE.BoxGeometry(3.8,1.1,.15),"#f8f0dc",0,3.8,-7.6);
@@ -532,7 +544,7 @@ function loop(){
    const cycle=((t-p.actionAt)%2.35)/2.35;
    const lift=Math.max(0,Math.sin(cycle*Math.PI*2));
    p.food.visible=true;
-   p.arms[1].rotation.z=-.72-lift*.38;
+   p.arms[1].rotation.z=-2.05-lift*.18;
    p.arms[1].rotation.x=-.28-lift*.18;
    p.arms[0].rotation.z=.22;
    p.head.rotation.x=cycle>.28&&cycle<.72?Math.sin(t*12)*.035:.015;
@@ -614,7 +626,7 @@ function updateEffects(t){
   attr.needsUpdate=true;points.material.opacity=Math.max(0,1-age/1.35);return true;
  });
 }
-function directAction(actor,action,targetX,targetZ){const p=actor.userData,now=clock.getElapsedTime();p.action=action;p.actionAt=now;p.start.copy(actor.position);p.target.set(targetX??actor.position.x,0,targetZ??actor.position.z);if(action!=="sit"){p.legs.forEach(l=>l.rotation.x=0);p.arms.forEach(a=>{a.rotation.x=0;a.rotation.z=0});if(p.head){p.head.rotation.set(0,0,0);}actor.rotation.z=0;}}
+function directAction(actor,action,targetX,targetZ){const p=actor.userData,now=clock.getElapsedTime();p.action=action;p.actionAt=now;if(action!=="eat"&&p.food)p.food.visible=false;p.start.copy(actor.position);p.target.set(targetX??actor.position.x,0,targetZ??actor.position.z);if(action!=="sit"){p.legs.forEach(l=>l.rotation.x=0);p.arms.forEach(a=>{a.rotation.x=0;a.rotation.z=0});if(p.head){p.head.rotation.set(0,0,0);}actor.rotation.z=0;}}
 function startDirector(){if(!actors.length)return;clock.start();directorStartedAt=clock.getElapsedTime();lastBeat=-1;directorOn=true;playing=true;window.speechSynthesis?.cancel();$("sceneaction").textContent="Auto Director is staging the story…";}
 function normalizeAction(value){
  const v=String(value||"").toLowerCase();
@@ -643,7 +655,7 @@ function positionFor(label,index,total){
 }
 function sceneDuration(s){
  const spoken=String(s.dialogue?.line||s.text||"").trim();
- const words=spoken?spoken.split(/\\s+/).filter(Boolean).length:0;
+ const words=spoken?spoken.split(/\s+/).filter(Boolean).length:0;
  return Math.max(Number(s.seconds)||5.5,Math.min(14,1.4+words/2.35));
 }
 function directorUpdate(t){
