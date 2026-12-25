@@ -73,3 +73,53 @@ const beats=[["Arrival","The friends enter the lively market together."],["The r
 function renderBoard(){ $("storyboard").replaceChildren();beats.forEach((beat,i)=>{const card=document.createElement("article");card.className="sceneCard";const title=document.createElement("b");title.textContent=String(i+1).padStart(2,"0")+" · "+beat[0];const description=document.createElement("p");description.textContent=beat[1];card.append(title,description);$("storyboard").append(card)})}
 $("plan").onclick=()=>{$("scenetitle").textContent="Market friends";$("sceneaction").textContent="4-beat storyboard · "+cast.length+" characters";renderBoard();$("planstatus").textContent="Local storyboard preview created. The AI story director and scene-specific animation will be connected in upcoming milestones."};
 renderCast();renderBoard();
+
+const STORY_API="https://hasnx-ai-vid-api.whitemoon482.workers.dev/api/story";
+let generatedScenes=[];
+function loadVoices(){
+ const select=$("voiceSelect");if(!select)return;
+ const voices=window.speechSynthesis?.getVoices?.()||[];
+ const langMap={English:"en",Urdu:"ur",Hindi:"hi",Malay:"ms",Arabic:"ar",Spanish:"es",French:"fr",Indonesian:"id"};
+ const lang=(langMap[$("language")?.value]||"en").toLowerCase();
+ const matching=voices.filter(v=>v.lang.toLowerCase().startsWith(lang));
+ const list=matching.length?matching:voices;
+ select.replaceChildren();
+ if(!list.length){const o=document.createElement("option");o.textContent="No system voices found";select.append(o);return}
+ list.forEach(v=>{const o=document.createElement("option");o.value=v.name;o.textContent=v.name+" ("+v.lang+")";select.append(o)});
+}
+if("speechSynthesis" in window){loadVoices();window.speechSynthesis.onvoiceschanged=loadVoices}
+$("language").addEventListener("change",loadVoices);
+$("speak").onclick=()=>{
+ const text=$("narrationText").value.trim();
+ if(!text){$("voiceStatus").textContent="Add or generate a narration script first.";return}
+ if(!("speechSynthesis" in window)){$("voiceStatus").textContent="Speech narration is not supported in this browser.";return}
+ window.speechSynthesis.cancel();
+ const utterance=new SpeechSynthesisUtterance(text);
+ const voice=window.speechSynthesis.getVoices().find(v=>v.name===$("voiceSelect").value);
+ if(voice){utterance.voice=voice;utterance.lang=voice.lang}
+ utterance.rate=Number($("voiceRate").value)||1;
+ utterance.onstart=()=>{$("voiceStatus").textContent="Narration preview is playing."};
+ utterance.onend=()=>{$("voiceStatus").textContent="Narration preview finished. Choose another voice or edit the script."};
+ utterance.onerror=()=>{$("voiceStatus").textContent="This voice could not play. Try another available voice."};
+ window.speechSynthesis.speak(utterance);
+};
+$("stopSpeak").onclick=()=>{window.speechSynthesis?.cancel();$("voiceStatus").textContent="Narration stopped."};
+$("plan").onclick=async()=>{
+ const prompt=$("prompt").value.trim();if(!prompt){$("planstatus").textContent="Please describe your cartoon idea first.";return}
+ $("plan").disabled=true;$("plan").textContent="Creating story…";$("planstatus").textContent="Connecting to Hasnx AI story director…";
+ try{
+  const response=await fetch(STORY_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt,language:$("language").value,sceneCount:Number($("sceneCount").value)||4,style:$("style").value})});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||"Story service unavailable");
+  if(!data.story||!Array.isArray(data.scenes))throw new Error("The story service returned an incomplete plan.");
+  generatedScenes=data.scenes;
+  $("narrationText").value=data.story;
+  $("storyboard").replaceChildren();
+  data.scenes.forEach((s,i)=>{const card=document.createElement("article");card.className="sceneCard";const title=document.createElement("b");title.textContent=String(i+1).padStart(2,"0")+" · "+s.title;const p=document.createElement("p");p.textContent=s.text;card.append(title,p);$("storyboard").append(card)});
+  $("sceneTotal")?.replaceChildren(document.createTextNode(String(data.scenes.length).padStart(2,"0")));
+  $("scenetitle").textContent=data.scenes[0]?.title||"Your cartoon";
+  $("sceneaction").textContent=data.scenes[0]?.text||"AI story plan ready";
+  $("planstatus").textContent="AI story plan created! Your narration script and "+data.scenes.length+" scenes are ready. Preview the narration below.";
+ }catch(error){$("planstatus").textContent="Could not generate the AI story: "+error.message+". Check the story service and try again."}
+ finally{$("plan").disabled=false;$("plan").textContent="✦ Generate AI story plan"}
+};
+document.querySelectorAll(".mode").forEach(button=>button.addEventListener("click",()=>{document.querySelectorAll(".mode").forEach(x=>x.classList.remove("active"));button.classList.add("active");const label=button.innerText.toLowerCase();if(label.includes("narrated"))$("narration").scrollIntoView({behavior:"smooth"});else $("prompt").focus()}));
