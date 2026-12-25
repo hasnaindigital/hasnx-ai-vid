@@ -11,10 +11,25 @@ function modelText(v){
   if(typeof v==="string") return v;
   if(Array.isArray(v)) return v.map(modelText).filter(Boolean).join("\n");
   if(!v || typeof v!=="object") return "";
-  const direct=v.response??v.result??v.output_text??v.generated_text??v.text??v.content;
-  if(direct!==undefined && direct!==v) return modelText(direct);
-  if(v.choices?.[0]?.message) return modelText(v.choices[0].message.content);
-  if(v.message) return modelText(v.message.content??v.message);
+  if(v.choices?.[0]?.message){
+    const message=v.choices[0].message;
+    const content=modelText(message.content);
+    if(content) return content;
+    if(message.tool_calls?.length){
+      const args=message.tool_calls.find(x=>x.function?.arguments)?.function?.arguments;
+      if(args) return args;
+    }
+  }
+  if(v.message){
+    const content=modelText(v.message.content??v.message);
+    if(content) return content;
+  }
+  for(const key of ["response","result","output_text","generated_text","text","content","output"]){
+    if(v[key]!==undefined && v[key]!==v){
+      const content=modelText(v[key]);
+      if(content) return content;
+    }
+  }
   return "";
 }
 function parseJson(text){
@@ -113,8 +128,13 @@ All JSON strings must be correctly escaped; use double quotes and no trailing co
    for(let attempt=0;attempt<2;attempt++){
     const out=await env.AI.run(MODEL,{messages:[
       {role:"system",content:system},
-      {role:"user",content:attempt?user+" Make the JSON shorter but keep all required fields. Output JSON only.":user}
-    ],max_tokens:3600,temperature:attempt?.15:.35});
+      {role:"user",content:attempt?user+" Make the JSON shorter but keep all required fields. Output one valid JSON object.":user}
+    ],
+      response_format:{type:"json_object"},
+      chat_template_kwargs:{enable_thinking:false,clear_thinking:true},
+      max_completion_tokens:5000,
+      temperature:attempt?.1:.25
+    });
     try{result=validate(parseJson(modelText(out)),count);break;}
     catch(e){lastError=e;}
    }
