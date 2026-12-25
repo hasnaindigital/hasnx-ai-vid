@@ -149,7 +149,7 @@ function makeActor(character,index){
  const foodBase=new THREE.Mesh(new THREE.SphereGeometry(.105,18,14),material("#d79b4d"));foodBase.scale.set(1.15,.78,.9);food.add(foodBase);
  const foodTop=new THREE.Mesh(new THREE.SphereGeometry(.072,14,10),material("#7ca64f"));foodTop.position.set(0,.065,.015);foodTop.scale.set(.9,.35,.8);food.add(foodTop);
  food.position.set(0,-.68,.18);food.visible=false;arms[1].add(food);
- root.userData={arms,legs,hands,food,head:headPivot,phase:(hash%100)/100*6.28,name:character.name,role:character.role,personality,style:/brave|bold|confident/.test(personality)?"confident":/curious|clever|smart/.test(personality)?"curious":/funny|playful|energetic/.test(personality)?"expressive":/shy|quiet|gentle/.test(personality)?"shy":"friendly",action:"idle",start:new THREE.Vector3(),target:new THREE.Vector3(),actionAt:0};
+ root.userData={arms,legs,hands,food,head:headPivot,mouth,phase:(hash%100)/100*6.28,name:character.name,role:character.role,personality,style:/brave|bold|confident/.test(personality)?"confident":/curious|clever|smart/.test(personality)?"curious":/funny|playful|energetic/.test(personality)?"expressive":/shy|quiet|gentle/.test(personality)?"shy":"friendly",action:"idle",start:new THREE.Vector3(),target:new THREE.Vector3(),actionAt:0};
  return root;
 }
 let environmentGroup=null;
@@ -548,6 +548,7 @@ function loop(){
    p.arms[1].rotation.x=-.28-lift*.18;
    p.arms[0].rotation.z=.22;
    p.head.rotation.x=cycle>.28&&cycle<.72?Math.sin(t*12)*.035:.015;
+   p.mouth.scale.y=.24+(cycle>.2&&cycle<.7?.08:.015);
    p.head.rotation.y=Math.sin(t*2.2+p.phase)*.025;
    p.legs.forEach(l=>l.rotation.x=0);
   }else if(p.action==="sit"){
@@ -570,7 +571,7 @@ function loop(){
    p.legs[1].rotation.x=-Math.sin(phase)*.72*(progress<1?1:0);
    p.arms[0].rotation.x=-Math.sin(phase)*.4;p.arms[1].rotation.x=Math.sin(phase)*.4;
   }else{
-   p.food.visible=false;
+   p.food.visible=false;p.mouth.scale.y=.24;
    actor.position.y=Math.abs(Math.sin(t*2.2+p.phase))*.025;
    p.legs.forEach(l=>l.rotation.x*=.78);
    p.arms.forEach((a,j)=>{a.rotation.x*=.8;a.rotation.z*=.8});
