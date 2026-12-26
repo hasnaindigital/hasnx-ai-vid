@@ -131,7 +131,8 @@ function validateV4Plan(data){
     shot:String(s.shot||"Wide establishing shot").slice(0,90),
     seconds:Math.max(4,Math.min(12,Number(s.seconds)||6)),
     vehicle:String(s.vehicle||"none").slice(0,80),
-    location:String(s.location||"").slice(0,100),\n    participants:Array.isArray(s.participants)?s.participants.map(String).filter(n=>names.has(n.toLowerCase())).slice(0,6):[]
+    location:String(s.location||"").slice(0,100),
+    participants:Array.isArray(s.participants)?s.participants.map(String).filter(n=>names.has(n.toLowerCase())).slice(0,6):[]
   }));
   if(scenes.length<3)throw new Error("The director returned too few scenes.");
   const assets=Array.isArray(data.assets)?data.assets.map(x=>String(x).slice(0,100)).slice(0,16):[];
