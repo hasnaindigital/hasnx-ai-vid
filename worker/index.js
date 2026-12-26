@@ -106,6 +106,22 @@ function validate(data,count){
 
 function validateV4Plan(data){
   if(!data||typeof data.title!=="string"||!Array.isArray(data.scenes))throw new Error("The world director returned an incomplete plan.");
+  const characters=(Array.isArray(data.characters)?data.characters:[]).slice(0,6).map((c,i)=>({
+    name:String(c.name||"Character "+(i+1)).slice(0,32),
+    role:String(c.role||"Story character").slice(0,60),
+    personality:String(c.personality||"").slice(0,160),
+    gender:String(c.gender||"unspecified").slice(0,20),
+    appearance:{
+      skinTone:String(c.appearance?.skinTone||["#e6b994","#c98e69","#f0c6a0"][i%3]),
+      hair:String(c.appearance?.hair||"short").slice(0,30),
+      hairColor:String(c.appearance?.hairColor||"#3b2923"),
+      eyeColor:String(c.appearance?.eyeColor||"#4d7890"),
+      outfitColor:String(c.appearance?.outfitColor||["#d84c43","#4b86c6","#8b65b5"][i%3]),
+      pantsColor:String(c.appearance?.pantsColor||"#34445f"),
+      outfitStyle:String(c.appearance?.outfitStyle||"casual clothes").slice(0,40)
+    }
+  }));
+  const names=new Set(characters.map(c=>c.name.toLowerCase()));
   const kinds=new Set(["road","beach","airport","city","generic"]);
   const scenes=data.scenes.slice(0,8).map((s,i)=>({
     title:String(s.title||"Scene "+(i+1)).slice(0,90),
@@ -115,7 +131,7 @@ function validateV4Plan(data){
     shot:String(s.shot||"Wide establishing shot").slice(0,90),
     seconds:Math.max(4,Math.min(12,Number(s.seconds)||6)),
     vehicle:String(s.vehicle||"none").slice(0,80),
-    location:String(s.location||"").slice(0,100)
+    location:String(s.location||"").slice(0,100),\n    participants:Array.isArray(s.participants)?s.participants.map(String).filter(n=>names.has(n.toLowerCase())).slice(0,6):[]
   }));
   if(scenes.length<3)throw new Error("The director returned too few scenes.");
   const assets=Array.isArray(data.assets)?data.assets.map(x=>String(x).slice(0,100)).slice(0,16):[];
