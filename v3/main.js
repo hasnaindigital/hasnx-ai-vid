@@ -2,14 +2,15 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
 const $=id=>document.getElementById(id);
 const canvas=$("view"),stage=canvas.parentElement;
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+// Conservative defaults for integrated graphics and 8 GB RAM laptops.
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));
 renderer.outputColorSpace=THREE.SRGBColorSpace;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.shadowMap.enabled=false;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
 const scene=new THREE.Scene();scene.background=new THREE.Color("#a8c8ee");scene.fog=new THREE.Fog("#a8c8ee",24,62);
 const camera=new THREE.PerspectiveCamera(38,1,.1,100);camera.position.set(0,3.5,11);camera.lookAt(0,1,0);
 scene.add(new THREE.HemisphereLight(0xf2f6ff,0x485344,1.65));
 const fillLight=new THREE.DirectionalLight(0xd7e7ff,.8);fillLight.position.set(7,5,-5);scene.add(fillLight);
-const sun=new THREE.DirectionalLight(0xffedcf,2.0);sun.position.set(-6,11,7);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-16;sun.shadow.camera.right=16;sun.shadow.camera.top=16;sun.shadow.camera.bottom=-16;sun.shadow.bias=-0.00015;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffedcf,2.0);sun.position.set(-6,11,7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-16;sun.shadow.camera.right=16;sun.shadow.camera.top=16;sun.shadow.camera.bottom=-16;sun.shadow.bias=-0.00015;scene.add(sun);
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(100,100),material("#6eaa79"));floor.rotation.x=-Math.PI/2;floor.position.y=-.05;scene.add(floor);
 const group=new THREE.Group();scene.add(group);
 let actors=[],playing=true,clock=new THREE.Clock(),objectUrls=[],effectObjects=[];
@@ -763,9 +764,44 @@ function renderBoard(){ $("storyboard").replaceChildren();beats.forEach((beat,i)
 $("plan").onclick=()=>{$("scenetitle").textContent="Market friends";$("sceneaction").textContent="4-beat storyboard · "+cast.length+" characters";renderBoard();$("planstatus").textContent="Local storyboard preview created. The AI story director and scene-specific animation will be connected in upcoming milestones."};
 renderCast();renderBoard();
 
+
 const STORY_API="https://hasnx-ai-vid-api.whitemoon482.workers.dev/api/story";
 
-let generatedScenes=[];
+// Lightweight project save/load: projects stay on the user's device.
+function downloadProject(){
+ const project={format:"hasnx-ai-vid-project",version:1,createdAt:new Date().toISOString(),prompt:$("prompt").value,language:$("language").value,videoFormat:$("format").value,style:$("style").value,sceneCount:$("sceneCount").value,cast,story:generatedStoryText,scenes:generatedScenes,narration:$("narrationText").value};
+ const blob=new Blob([JSON.stringify(project,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="hasnx-ai-vid-project.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ $("projectStatus").textContent="Project saved to your device as a JSON file.";
+}
+function loadProjectFile(file){
+ if(!file)return;
+ const reader=new FileReader();
+ reader.onload=()=>{
+  try{
+   const p=JSON.parse(String(reader.result||""));
+   if(p.format!=="hasnx-ai-vid-project"||!Array.isArray(p.cast)||!Array.isArray(p.scenes))throw new Error("This is not a Hasnx AI Vid project file.");
+   cast=p.cast.slice(0,7);generatedScenes=p.scenes.slice(0,8);generatedStoryText=String(p.story||"");
+   $("prompt").value=String(p.prompt||"");$("language").value=p.language||"English";$("format").value=p.videoFormat||"portrait";$("style").value=p.style||"3d";$("sceneCount").value=String(p.sceneCount||6);$("narrationText").value=String(p.narration||generatedStoryText);
+   renderCast();makeMarket($("prompt").value);renderLoadedStoryboard();startDirector();
+   $("projectStatus").textContent="Project loaded. Your cast and storyboard are ready.";
+  }catch(error){$("projectStatus").textContent="Could not load project: "+error.message}
+ };
+ reader.onerror=()=>{$("projectStatus").textContent="Could not read that project file."};
+ reader.readAsText(file);
+}
+function renderLoadedStoryboard(){
+ $("storyboard").replaceChildren();
+ generatedScenes.forEach((s,i)=>{const card=document.createElement("article");card.className="sceneCard";const title=document.createElement("b");title.textContent=String(i+1).padStart(2,"0")+" · "+String(s.title||"Scene");const p=document.createElement("p");p.textContent=String(s.text||"");const meta=document.createElement("small");meta.textContent=String(s.environment||"Location")+" · "+String(s.shot||"wide")+" shot";card.append(title,p,meta);$("storyboard").append(card)});
+ $("scenetitle").textContent=generatedScenes[0]?.title||"Your cartoon";
+ $("sceneaction").textContent=generatedScenes[0]?.text||"Project loaded";
+}
+$("saveProject")?.addEventListener("click",downloadProject);
+$("loadProject")?.addEventListener("click",()=>$("projectFile")?.click());
+$("projectFile")?.addEventListener("change",event=>{loadProjectFile(event.target.files?.[0]);event.target.value=""});
+
+
+let generatedScenes=[],generatedStoryText="";
 function loadVoices(){
  const select=$("voiceSelect");if(!select)return;
  const voices=window.speechSynthesis?.getVoices?.()||[];
@@ -799,7 +835,7 @@ $("plan").onclick=async()=>{
   const response=await fetch(STORY_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt,language:$("language").value,sceneCount:Number($("sceneCount").value)||4,style:"high-detail 3D animated cartoon with cinematic realistic environments"})});
   const data=await response.json();if(!response.ok)throw new Error(data.error||"Story service unavailable");
   if(!data.story||!Array.isArray(data.characters)||data.characters.length<2||!Array.isArray(data.scenes)||data.scenes.length<6)throw new Error("The story director returned an incomplete film plan. Please generate again.");
-  generatedScenes=data.scenes;
+  generatedScenes=data.scenes;generatedStoryText=data.story||"";
   if(Array.isArray(data.characters)&&data.characters.length){cast=data.characters.map(c=>({...c,description:c.personality,color:c.appearance?.outfitColor}));renderCast();}
   makeMarket(prompt);
   $("narrationText").value=data.story;
