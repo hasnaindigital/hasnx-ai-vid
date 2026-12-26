@@ -16,3 +16,5 @@
 .exportControls{align-items:center;flex-wrap:wrap}.exportControls button{min-height:44px}.downloadLink{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:11px 15px;border-radius:10px;font-size:12px;font-weight:750;color:#dbe5fb;text-decoration:none}.downloadLink[hidden]{display:none}#exportStatus{margin:8px 0 0;line-height:1.5}@media(max-width:520px){.exportControls>*{flex:1 1 100%;text-align:center}.controls{flex-wrap:wrap}.controls button{min-height:44px}}
 
 .projectTools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.projectTools button{flex:1;min-width:130px}.projectTools+.hint{margin-top:7px}
+
+.castTools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.importButton{display:inline-flex;align-items:center;justify-content:center;padding:10px 13px;border-radius:10px;cursor:pointer;font-size:12px;font-weight:700}.importButton:hover{border-color:#8d7cff;color:#fff}
