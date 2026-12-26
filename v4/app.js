@@ -33,7 +33,7 @@ let currentPlan = null, activeScene = 0, isPlaying = false, elapsed = 0, lastFra
 const importedCharacters = [];\n
 const autoCastLayer = new THREE.Group(); characterLayer.add(autoCastLayer);
 const autoCharacters = [];
-function clearAutoCast(){while(autoCastLayer.children.length){const o=autoCastLayer.children.pop();o.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.material&&!Array.isArray(n.material))n.material.dispose();});}autoCharacters.length=0;}
+function clearAutoCast(){while(autoCastLayer.children.length){const o=autoCastLayer.children.pop();o.traverse(n=>{if(n.geometry)n.geometry.dispose();});}autoCharacters.length=0;}
 function makePart(parent,geo,material,pos,scale){const m=new THREE.Mesh(geo,material);m.position.set(...pos);if(scale)m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 function buildAutoCharacter(c,index){
  const a=c.appearance||{}, root=new THREE.Group();
