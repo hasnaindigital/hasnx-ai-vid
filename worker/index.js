@@ -103,17 +103,47 @@ function validate(data,count){
   if(scenes.length<3)throw new Error("The scene plan was incomplete.");
   return {story:data.story.trim().slice(0,5000),characters,scenes};
 }
+
+function validateV4Plan(data){
+  if(!data||typeof data.title!=="string"||!Array.isArray(data.scenes))throw new Error("The world director returned an incomplete plan.");
+  const kinds=new Set(["road","beach","airport","city","generic"]);
+  const scenes=data.scenes.slice(0,8).map((s,i)=>({
+    title:String(s.title||"Scene "+(i+1)).slice(0,90),
+    environment:String(s.environment||"Story location").slice(0,140),
+    kind:kinds.has(s.kind)?s.kind:"generic",
+    action:String(s.action||"Continue the journey.").slice(0,280),
+    shot:String(s.shot||"Wide establishing shot").slice(0,90),
+    seconds:Math.max(4,Math.min(12,Number(s.seconds)||6)),
+    vehicle:String(s.vehicle||"none").slice(0,80),
+    location:String(s.location||"").slice(0,100)
+  }));
+  if(scenes.length<3)throw new Error("The director returned too few scenes.");
+  const assets=Array.isArray(data.assets)?data.assets.map(x=>String(x).slice(0,100)).slice(0,16):[];
+  return {title:String(data.title).slice(0,100),story:String(data.story||"").slice(0,3000),scenes,assets};
+}
+
 export default {
  async fetch(request,env){
   const origin=request.headers.get("Origin")||"*";
   if(request.method==="OPTIONS")return new Response(null,{headers:cors(origin)});
   const url=new URL(request.url);
   if(url.pathname==="/api/health")return json({ok:true,service:"Hasnx AI Vid Story Director",version:"3.0"},200,cors(origin));
-  if(url.pathname!=="/api/story")return json({error:"Not found"},404,cors(origin));
+  if(url.pathname!=="/api/story"&&url.pathname!=="/api/v4/plan")return json({error:"Not found"},404,cors(origin));
   if(request.method!=="POST")return json({error:"Method not allowed"},405,cors(origin));
   if(!env.AI)return json({error:"Cloudflare AI binding is missing."},500,cors(origin));
   try{
    const body=await request.json();
+   if(url.pathname==="/api/v4/plan"){
+    const promptV4=String(body.prompt||"").slice(0,1800);
+    const languageV4=String(body.language||"English").slice(0,40);
+    const styleV4=String(body.style||"feature3d").slice(0,40);
+    if(!promptV4.trim())return json({error:"A journey idea is required."},400,cors(origin));
+    const systemV4=`You are the world director for Hasnx AI Vid V4. Turn the user's natural-language idea into a connected, physically stageable cinematic journey plan. Return ONLY one valid JSON object with keys title, story, scenes, assets. Create 4 to 7 scenes with a clear beginning, travel/action sequence, arrival and ending. Each scene must have title, environment (specific named place/set), kind (one of road, beach, airport, city, generic), action (literal physical action), shot (camera direction), seconds (4 to 12), vehicle (car, passenger aircraft, boat, none, or a suitable type), location (real place/country name if the user specified one). Detect transport correctly: driving to a beach requires a car, road journey and beach arrival; flying to Dubai requires airport check-in, boarding, passenger aircraft in flight, Dubai arrival and city exploration. Do not claim that the character physically boards or drives unless the action is explicitly described. Use the exact destination requested. For real cities, identify recognisable areas/landmarks as creative scene targets but do not invent claims of exact geospatial accuracy. Include a scene-specific environment description with foreground, middle ground, distant background, architecture, surfaces, vegetation, weather and time of day. Include varied cinematic shots. assets is a list of required 3D asset categories (character model, vehicle/aircraft, environment, props, animation clips, sound). Keep character identity consistent. Output language for story/dialogue: ${languageV4}. Visual direction: ${styleV4}. Family friendly. Avoid copyrighted characters. Do not return markdown or extra text.`;
+    const userV4="Plan this journey as a cinematic 3D animated film:\\n"+promptV4;
+    const outV4=await env.AI.run(MODEL,{messages:[{role:"system",content:systemV4},{role:"user",content:userV4}],response_format:{type:"json_object"},chat_template_kwargs:{enable_thinking:false,clear_thinking:true},max_completion_tokens:3500,temperature:.2});
+    const planV4=validateV4Plan(parseJson(modelText(outV4)));
+    return json(planV4,200,cors(origin));
+   }
    const prompt=String(body.prompt||"").slice(0,1400);
    const language=String(body.language||"English").slice(0,40);
    const count=Math.max(6,Math.min(8,Number(body.sceneCount)||6));
