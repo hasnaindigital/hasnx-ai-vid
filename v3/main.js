@@ -1,4 +1,5 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
+import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js";
 const $=id=>document.getElementById(id);
 const canvas=$("view"),stage=canvas.parentElement;
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
@@ -516,6 +517,42 @@ function arrangeActors(){
  actors.forEach((actor,i)=>{const spacing=Math.min(1.45,8/Math.max(actors.length-1,1));actor.position.x=(i-(actors.length-1)/2)*spacing;});
  camera.position.z=Math.max(8,Math.min(23,8+actors.length*.35));camera.lookAt(0,1,0);
 }
+
+const gltfLoader=new GLTFLoader();
+function animationForClip(clips,action){
+ const patterns={idle:/idle|stand|breath/i,walk:/walk/i,run:/run|jog|sprint/i,jump:/jump|leap/i,fall:/fall|trip/i,wave:/wave|greet/i,dance:/dance/i,talk:/talk|gesture|explain/i,cheer:/cheer|celebrat/i,nod:/nod|yes/i,react:/surprise|react|hit/i};
+ const re=patterns[action]||patterns.idle;
+ return clips.find(c=>re.test(c.name))||clips.find(c=>/idle|stand/i.test(c.name))||clips[0]||null;
+}
+function playImportedAnimation(actor,action){
+ const p=actor.userData;if(!p?.imported||!p.mixer)return;
+ const clip=animationForClip(p.clips,action);if(!clip)return;
+ const next=p.mixer.clipAction(clip);if(p.currentAction!==next){next.reset().fadeIn(.18);p.currentAction?.fadeOut(.18);p.currentAction=next;}
+ next.setLoop(THREE.LoopRepeat,Infinity);next.play();
+}
+async function replaceWithImportedModel(character,index,placeholder){
+ if(!character.modelUrl)return;
+ try{
+  const gltf=await gltfLoader.loadAsync(character.modelUrl);
+  if(actors[index]!==placeholder)return;
+  const model=gltf.scene;
+  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(m.map)m.map.colorSpace=THREE.SRGBColorSpace;m.roughness=Math.max(.42,m.roughness??.7);});}}});
+  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+  const height=Math.max(size.y,.01),scale=2.85/height;
+  model.scale.setScalar(scale);model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+  const root=new THREE.Group();root.add(model);root.position.copy(placeholder.position);
+  const clips=Array.isArray(gltf.animations)?gltf.animations:[];
+  const mixer=new THREE.AnimationMixer(model);
+  root.userData={imported:true,mixer,clips,currentAction:null,name:character.name,role:character.role,action:"idle",actionAt:clock.getElapsedTime(),start:new THREE.Vector3(),target:new THREE.Vector3(),phase:index*.7,style:"imported"};
+  group.remove(placeholder);group.add(root);actors[index]=root;
+  playImportedAnimation(root,"idle");arrangeActors();
+  $("planstatus").textContent=character.name+" loaded as a rigged 3D character · "+clips.length+" animation clips found.";
+ }catch(error){
+  console.error("Could not load character model",error);
+  $("planstatus").textContent="Could not load "+character.name+" .glb model: "+error.message+". Use a rigged GLB with embedded textures.";
+ }
+}
+
 function renderCast(){
  $("cast").replaceChildren();
  cast.forEach((character,i)=>{
@@ -528,7 +565,7 @@ function renderCast(){
   const role=document.createElement("small");role.textContent=character.role+" · original preview";
   meta.append(name,role);card.append(avatar,meta);$("cast").append(card);
  });
- group.traverse(o=>{if(o.isMesh){o.geometry?.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material?.dispose();}});group.clear();actors=cast.map((character,i)=>{const actor=makeActor(character,i);group.add(actor);return actor});arrangeActors();
+ group.traverse(o=>{if(o.isMesh){o.geometry?.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material?.dispose();}});group.clear();actors=cast.map((character,i)=>{const actor=makeActor(character,i);group.add(actor);if(character.modelUrl)replaceWithImportedModel(character,i,actor);return actor});arrangeActors();
 }
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 new ResizeObserver(resize).observe(stage);resize();
@@ -536,11 +573,23 @@ let directorOn=false,directorStartedAt=0,lastBeat=-1;
 // Export state must exist before loop() starts and reads recordingExport.
 let activeRecorder=null,recordedChunks=[],recordingExport=false,exportObjectUrl=null;
 function loop(){
- requestAnimationFrame(loop);const t=clock.getElapsedTime();
+ requestAnimationFrame(loop);const t=clock.getElapsedTime();const delta=Math.min(.05,Math.max(0,t-(loop.lastTime??t)));loop.lastTime=t;
  updateEffects(t);
  if(playing)directorUpdate(t);if(recordingExport&&!directorOn&&activeRecorder?.state==="recording")finishExport();
  if(playing)actors.forEach((actor,i)=>{
   const p=actor.userData,phase=t*(p.style==="confident"?6.2:p.style==="curious"?7.8:p.style==="expressive"?8.4:5.6)+p.phase;
+  if(p.imported){
+   p.mixer.update(delta);
+   if(["walk","approach","run","jump","fall"].includes(p.action)){
+    const duration=p.action==="run"?2.1:p.action==="jump"?1.15:p.action==="fall"?1.5:3.2;
+    const progress=Math.min(1,(t-p.actionAt)/duration);
+    actor.position.lerpVectors(p.start,p.target,progress);
+    if(p.action==="jump")actor.position.y=Math.sin(progress*Math.PI)*.85;
+    actor.rotation.y=Math.atan2(p.target.x-p.start.x,p.target.z-p.start.z);
+    if(progress>=1){p.action="idle";playImportedAnimation(actor,"idle");}
+   }
+   return;
+  }
   if(p.action==="eat"){
    // Continuous hand-to-mouth eating cycle with visible food and chewing motion.
    actor.position.y=0;actor.rotation.z=0;
@@ -609,6 +658,19 @@ $("characterForm").addEventListener("submit",event=>{
  $("planstatus").textContent=name+" added to your cast. "+cast.length+" characters are now in this project.";
  $("sceneaction").textContent=cast.length+" cast members · live procedural 3D preview";
 });
+
+$("importCharacter")?.addEventListener("change",event=>{
+ const files=[...(event.target.files||[])];event.target.value="";
+ files.forEach(file=>{
+  if(!/\.glb$/i.test(file.name)){ $("planstatus").textContent="Please import a .glb file with its model, textures and rig embedded.";return; }
+  if(file.size>35*1024*1024){$("planstatus").textContent="That model is over 35 MB. Please use a smaller optimised GLB for this computer.";return;}
+  const name=(file.name.replace(/\.glb$/i,"").replace(/[_-]+/g," ").trim()||"Imported character").slice(0,32);
+  const modelUrl=URL.createObjectURL(file);objectUrls.push(modelUrl);
+  cast.push({name,role:"Imported 3D character",description:"User supplied rigged GLB model",color:"#8b79ff",modelUrl,modelFileName:file.name});
+  renderCast();$("planstatus").textContent="Importing "+name+"… Checking its skeleton and animation clips.";
+ });
+});
+
 function spawnEffect(type,origin){
  const colors={"water-splash":0x78d9ff,dust:0xc8a47b,confetti:0xffc857,sparkles:0xfff2a6,leaves:0x65ad68,bubbles:0x8de6ff};
  const count=type==="water-splash"?34:24,positions=new Float32Array(count*3),velocities=[];
@@ -630,7 +692,7 @@ function updateEffects(t){
   attr.needsUpdate=true;points.material.opacity=Math.max(0,1-age/1.35);return true;
  });
 }
-function directAction(actor,action,targetX,targetZ){const p=actor.userData,now=clock.getElapsedTime();p.action=action;p.actionAt=now;if(action!=="eat"&&p.food)p.food.visible=false;p.start.copy(actor.position);p.target.set(targetX??actor.position.x,0,targetZ??actor.position.z);if(action!=="sit"){p.legs.forEach(l=>l.rotation.x=0);p.arms.forEach(a=>{a.rotation.x=0;a.rotation.z=0});if(p.head){p.head.rotation.set(0,0,0);}actor.rotation.z=0;}}
+function directAction(actor,action,targetX,targetZ){const p=actor.userData,now=clock.getElapsedTime();p.action=action;p.actionAt=now;p.start.copy(actor.position);p.target.set(targetX??actor.position.x,0,targetZ??actor.position.z);if(p.imported){playImportedAnimation(actor,action);return;}if(action!=="eat"&&p.food)p.food.visible=false;if(action!=="sit"){p.legs.forEach(l=>l.rotation.x=0);p.arms.forEach(a=>{a.rotation.x=0;a.rotation.z=0});if(p.head){p.head.rotation.set(0,0,0);}actor.rotation.z=0;}}
 function startDirector(){if(!actors.length)return;clock.start();directorStartedAt=clock.getElapsedTime();lastBeat=-1;directorOn=true;playing=true;window.speechSynthesis?.cancel();$("sceneaction").textContent="Auto Director is staging the story…";}
 function normalizeAction(value){
  const v=String(value||"").toLowerCase();
