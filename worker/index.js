@@ -133,6 +133,14 @@ export default {
   if(!env.AI)return json({error:"Cloudflare AI binding is missing."},500,cors(origin));
   try{
    const body=await request.json();
+
+   if(url.pathname==="/api/v4/image"){
+    const promptImage=String(body.prompt||"").trim().slice(0,1800);
+    if(!promptImage)return json({error:"A scene visual prompt is required."},400,cors(origin));
+    const generated=await env.AI.run("@cf/black-forest-labs/flux-1-schnell",{prompt:promptImage,steps:8});
+    if(!generated?.image)throw new Error("The image model returned no image data.");
+    return json({image:"data:image/jpeg;charset=utf-8;base64,"+generated.image},200,cors(origin));
+   }
    if(url.pathname==="/api/v4/plan"){
     const promptV4=String(body.prompt||"").slice(0,1800);
     const languageV4=String(body.language||"English").slice(0,40);
