@@ -127,7 +127,7 @@ export default {
   const origin=request.headers.get("Origin")||"*";
   if(request.method==="OPTIONS")return new Response(null,{headers:cors(origin)});
   const url=new URL(request.url);
-  if(url.pathname==="/api/health")return json({ok:true,service:"Hasnx AI Vid Story Director",version:"3.0"},200,cors(origin));
+  if(url.pathname==="/api/health")return json({ok:true,service:"Hasnx AI Vid Story Director",version:"4.0.0"},200,cors(origin));
   if(url.pathname!=="/api/story"&&url.pathname!=="/api/v4/plan"&&url.pathname!=="/api/v4/image")return json({error:"Not found"},404,cors(origin));
   if(request.method!=="POST")return json({error:"Method not allowed"},405,cors(origin));
   if(!env.AI)return json({error:"Cloudflare AI binding is missing."},500,cors(origin));
