@@ -35,7 +35,7 @@ const autoCastLayer = new THREE.Group(); characterLayer.add(autoCastLayer);
 const autoCharacters = [];
 function clearAutoCast(){while(autoCastLayer.children.length){const o=autoCastLayer.children.pop();o.traverse(n=>{if(n.geometry)n.geometry.dispose();});}autoCharacters.length=0;}
 function makePart(parent,geo,material,pos,scale){const m=new THREE.Mesh(geo,material);m.position.set(...pos);if(scale)m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
-function buildAutoCharacter(c,index){
+function buildAutoCharacter(c,index,total=1){
  const a=c.appearance||{}, root=new THREE.Group();
  const skin=mat(a.skinTone||["#e6b994","#c98e69","#f0c6a0"][index%3],.72);
  const outfit=mat(a.outfitColor||["#d84c43","#4b86c6","#8b65b5","#d69a38"][index%4],.78);
@@ -73,7 +73,7 @@ function buildAutoCharacter(c,index){
  // Small nose and smile curve approximation.
  makePart(root,new THREE.SphereGeometry(.07,12,10),skin,[0,2.65,.68],[.75,.8,.7]);
  const smile=makePart(root,new THREE.TorusGeometry(.105,.018,6,18,Math.PI),dark,[0,2.51,.66],[1,.48,1]);smile.rotation.z=Math.PI;
- root.position.set((index-(autoCharacters.length-1)/2)*2.15,0,2.3);
+ root.position.set((index-(total-1)/2)*2.15,0,2.3);
  root.userData.phase=index*.9;root.userData.baseX=root.position.x;
  root.userData.name=c.name||("Character "+(index+1));
  return root;
@@ -84,7 +84,7 @@ function renderAutoCast(plan,sceneData){
  const participants=Array.isArray(sceneData?.participants)?sceneData.participants:[];
  const visible=cast.filter(c=>!participants.length||participants.some(n=>String(n).toLowerCase()===String(c.name).toLowerCase()));
  const list=visible.length?visible:cast;
- list.slice(0,6).forEach((c,i)=>{const model=buildAutoCharacter(c,i);autoCastLayer.add(model);autoCharacters.push(model);});
+ list.slice(0,6).forEach((c,i)=>{const model=buildAutoCharacter(c,i,Math.min(list.length,6));autoCastLayer.add(model);autoCharacters.push(model);});
  const names=list.slice(0,6).map(c=>c.name).join(", ");
  $("modelCount").textContent=list.length+" in scene";
  $("characterList").innerHTML="";
