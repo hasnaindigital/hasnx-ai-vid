@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080c16">
+<title>Hasnx AI Vid V4 — World Journey Studio</title>
+<link rel="stylesheet" href="./styles.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="./"><span class="brandMark">H</span><span>HASNX <b>AI VID</b><small>V4 · WORLD JOURNEY STUDIO</small></span></a><div class="topActions"><span class="version">PRIVATE DEVELOPMENT</span><a href="../v3/">V3 prototype ↗</a></div></header>
+<main>
+<section class="hero"><div class="eyebrow">DIRECT A WHOLE 3D WORLD</div><h1>Your story. A whole world.<br><em>One creative direction.</em></h1><p>Plan journeys, characters, vehicles and connected locations in one cinematic 3D project.</p></section>
+<div class="workspace">
+<aside class="panel creator">
+<div class="sectionTitle"><div><span class="step">01 / YOUR IDEA</span><h2>Describe the journey</h2></div><span class="spark">✦ AI</span></div>
+<label for="prompt">What should happen in your video?</label>
+<textarea id="prompt" rows="5" placeholder="A young explorer drives a red car along a coastal road, reaches a beautiful beach, parks safely and watches the sunset."></textarea>
+<div class="twoFields"><label>Language<select id="language"><option>English</option><option>Malay</option><option>Urdu</option><option>Arabic</option><option>Hindi</option><option>Spanish</option><option>French</option></select></label><label>Video format<select id="format"><option value="landscape">Landscape · 16:9</option><option value="portrait">Shorts · 9:16</option><option value="square">Square · 1:1</option></select></label></div>
+<label>Visual direction</label><div class="styleChoices"><button class="styleChoice active" data-style="feature3d">Feature-film 3D</button><button class="styleChoice" data-style="realistic">Realistic world</button><button class="styleChoice" data-style="storybook">Stylised adventure</button></div>
+<button id="planBtn" class="primary wide">✦ Plan my world</button>
+<p id="status" class="status" aria-live="polite">Ready. Describe a journey to begin.</p>
+<div class="sectionTitle sectionGap"><div><span class="step">02 / YOUR CAST</span><h2>Character models</h2></div><span class="count" id="modelCount">0 loaded</span></div>
+<div class="modelDrop" id="modelDrop"><div class="dropIcon">♙</div><b>Add a rigged 3D character</b><span>Import a .glb / .gltf model with its own skeleton and animations.</span><label class="uploadButton" for="characterFile">Choose 3D model</label><input id="characterFile" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json" hidden></div>
+<p class="fineprint">V4 does not turn a normal photo into a rigged 3D character yet. It uses real imported 3D models rather than fake geometric people.</p>
+<div id="characterList" class="characterList"></div>
+<div class="sectionTitle sectionGap"><div><span class="step">03 / WORLD ASSETS</span><h2>Journey elements</h2></div></div>
+<div id="assetSummary" class="assetSummary"><span>🌴 Environments</span><span>🚗 Vehicles</span><span>✈ Aircraft</span><span>🏙 Places</span><span>🎬 Camera shots</span></div>
+</aside>
+<section class="panel stagePanel">
+<div class="stageHeader"><div><span class="step">LIVE 3D WORLD PREVIEW</span><h2 id="stageTitle">Your world starts here</h2></div><span class="live"><i></i> PREVIEW</span></div>
+<div class="stage" id="stage"><canvas id="view"></canvas><div class="stageOverlay"><b id="overlayTitle">Waiting for your story</b><span id="overlaySub">Your locations and scenes will appear here.</span></div><div class="stageHint" id="stageHint">Choose a sample journey or write your own prompt.</div></div>
+<div class="playbar"><button id="playBtn" class="primary">▶ Play journey</button><button id="pauseBtn" class="secondary">Ⅱ Pause</button><button id="resetBtn" class="secondary">↺ Reset</button><button id="exportBtn" class="secondary">⬇ Export preview</button></div>
+<p id="exportStatus" class="status">Video export records the 3D preview. This early build does not yet include final voice mixing.</p>
+<div class="sectionTitle sectionGap"><div><span class="step">04 / STORYBOARD</span><h2>Connected scenes</h2></div><span id="sceneCount" class="count">0 scenes</span></div>
+<div id="storyboard" class="storyboard"><div class="emptyState">Your planned journey will appear here.</div></div>
+<div class="sectionTitle sectionGap"><div><span class="step">05 / PRODUCTION PLAN</span><h2>World director</h2></div></div>
+<div id="productionPlan" class="productionPlan"><p>V4 will break your prompt into locations, actions, vehicles, character requirements and camera shots.</p></div>
+</section>
+</div>
+</main>
+<footer>HASNX AI VID V4 · A separate development build. V3 remains untouched.</footer>
+<script type="module" src="./app.js?v=4.0.1"></script>
+</body></html>
