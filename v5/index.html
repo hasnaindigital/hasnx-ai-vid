@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090b12"><meta name="description" content="Hasnx AI Vid V5 — create original animated film stories and cinematic scene plans.">
+<title>Hasnx AI Vid V5 — Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./styles.css?v=5.0.0">
+</head>
+<body>
+<div class="app-shell">
+<header class="topbar"><a class="brand" href="./"><span class="brand-mark">H</span><span>HASNX <b>AI VID</b><small>CREATIVE STUDIO</small></span></a><div class="top-actions"><span class="version">V5 · EARLY ACCESS</span><a class="github-link" href="https://github.com/hasnaindigital/hasnx-ai-vid" target="_blank" rel="noreferrer">Project ↗</a></div></header>
+<main>
+<section class="hero"><div class="eyebrow"><i></i> YOUR STORY. DIRECTED BY AI.</div><h1>Make a film from<br><span>a single idea.</span></h1><p>Describe your story. The director creates the cast, connects the scenes and builds your film plan automatically.</p></section>
+<section class="workspace">
+<div class="panel prompt-panel">
+<div class="panel-heading"><div><span class="step">01</span><h2>Tell your story</h2></div><span class="soft-label">STORY DIRECTOR</span></div>
+<label for="storyPrompt">What should happen in your film?</label>
+<textarea id="storyPrompt" maxlength="1800" placeholder="Example: Zara, a curious girl with curly brown hair and a yellow jacket, finds a tiny glowing map. Her friend Adam joins her as they travel by train to a beautiful seaside town and discover a hidden lighthouse..."></textarea>
+<div class="prompt-bottom"><span id="charCount">0 / 1800</span><button id="exampleBtn" class="text-button" type="button">Use example prompt</button></div>
+<div class="settings-row"><label class="field">Visual style<select id="visualStyle"><option value="premium cinematic 3D animated family film">Premium 3D animated film</option><option value="stylized 3D adventure animation">Stylized 3D adventure</option><option value="realistic cinematic animation">Realistic cinematic animation</option></select></label><label class="field">Language<select id="language"><option>English</option><option>Malay</option><option>Urdu</option></select></label></div>
+<button id="createBtn" class="primary-button" type="button"><span>✦</span> Create my film plan <b>→</b></button>
+<p class="privacy-note">Your prompt is sent to the Hasnx story-planning service. Video rendering is a separate stage.</p>
+<div id="status" class="status" role="status" aria-live="polite">Ready when you are.</div>
+</div>
+<aside class="side-panel"><div class="side-art"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="mini-clapper"><span>HASNX</span><b>STORY<br>TO SCREEN</b><i></i></div><div class="spark spark-a">✦</div><div class="spark spark-b">✧</div></div><h3>From imagination<br>to a film blueprint.</h3><ul><li><span>01</span> Original characters, created automatically</li><li><span>02</span> Connected scenes and story progression</li><li><span>03</span> Shot directions and locations</li><li><span>04</span> Exportable production plan</li></ul><div class="engine-note"><span class="engine-dot"></span><div><b>Video engine</b><small>Not connected yet · no paid jobs will be started</small></div></div></aside>
+</section>
+<section id="results" class="results hidden">
+<div class="results-heading"><div><span class="step">02</span><h2>Your film blueprint</h2><p id="filmTitle"></p></div><div class="result-actions"><button id="downloadBtn" class="secondary-button" type="button">↓ Export JSON</button><button id="newBtn" class="text-button" type="button">New project</button></div></div>
+<div class="story-card"><span class="card-kicker">THE STORY</span><p id="storyText"></p></div>
+<div class="subheading"><h3>Your cast</h3><span>CHARACTER BIBLE</span></div><div id="characters" class="character-grid"></div>
+<div class="subheading"><h3>Scene sequence</h3><span id="sceneCount">0 SCENES</span></div><div id="scenes" class="scene-grid"></div>
+<div class="render-notice"><div class="notice-icon">▶</div><div><b>Ready for the video-rendering stage?</b><p>This version creates the story, character bible and scene plan. Automatic AI video rendering is not enabled yet because the connected account currently has no free video models. No charge has been made.</p></div><span class="coming">RENDERING NOT LIVE</span></div>
+</section>
+</main>
+<footer><span>HASNX AI VID V5</span><span>Built for stories worth watching.</span></footer>
+</div>
+<script type="module" src="./app.js?v=5.0.0"></script>
+</body></html>
