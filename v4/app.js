@@ -4,11 +4,19 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 const $ = id => document.getElementById(id);
 const canvas = $("view");
 const stage = $("stage");
-const renderer = new THREE.WebGLRenderer({canvas, antialias:false, alpha:false, powerPreference:"low-power"});
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.25));
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+let renderer = null;
+let rendererError = "";
+try {
+ renderer = new THREE.WebGLRenderer({canvas, antialias:false, alpha:false, powerPreference:"low-power"});
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+ renderer.outputColorSpace = THREE.SRGBColorSpace;
+ renderer.toneMapping = THREE.ACESFilmicToneMapping;
+ renderer.toneMappingExposure = 1.05;
+} catch (error) {
+ rendererError = error?.message || "WebGL could not be initialised.";
+ console.error("Hasnx AI Vid V4 renderer startup failed:", error);
+ canvas?.classList.add("rendererUnavailable");
+}
 const scene = new THREE.Scene();
 scene.background = new THREE.Color("#9bb8d2");
 scene.fog = new THREE.Fog("#9bb8d2", 45, 150);
@@ -27,8 +35,14 @@ const mats = {};
 function mat(color, roughness=.85, metalness=0){const key=color+roughness+metalness;if(!mats[key])mats[key]=new THREE.MeshStandardMaterial({color,roughness,metalness});return mats[key];}
 function mesh(geo, material, parent=world, x=0,y=0,z=0){const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=false;m.receiveShadow=true;parent.add(m);return m;}
 function clearWorld(){while(world.children.length){const o=world.children.pop();o.traverse?.(n=>{if(n.geometry)n.geometry.dispose();if(n.material){const ms=Array.isArray(n.material)?n.material:[n.material];ms.forEach(m=>{m.map?.dispose();});}});}}
-function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
-new ResizeObserver(resize).observe(stage);resize();
+function resize(){
+ const w=stage.clientWidth,h=stage.clientHeight;
+ if(renderer && w>0 && h>0){renderer.setSize(w,h,false);}
+ if(w>0 && h>0){camera.aspect=w/h;camera.updateProjectionMatrix();}
+}
+if("ResizeObserver" in window){new ResizeObserver(resize).observe(stage);}
+window.addEventListener("resize",resize);
+resize();
 
 function addTree(x,z,scale=1){const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);world.add(g);mesh(new THREE.CylinderGeometry(.16,.23,2.5,8),mat("#74513b"),g,0,1.25,0);for(let i=0;i<3;i++){const crown=mesh(new THREE.IcosahedronGeometry(1.35-i*.16,2),mat(i%2?"#397b58":"#4b9166"),g,0,2.8+i*.65,0);crown.scale.set(1,.85,1);} }
 function addCloud(x,y,z,s=1){const g=new THREE.Group();g.position.set(x,y,z);world.add(g);for(let i=0;i<5;i++){const p=mesh(new THREE.SphereGeometry(1.2,12,9),mat("#f3f6f7"),g,(i-2)*.8,(i%2)*.3,0);p.scale.set(1.1,.65,.7);}g.scale.setScalar(s);}
@@ -91,6 +105,9 @@ function playCharacterForScene(sceneData){
  }
 }
 function selectScene(i){if(!currentPlan)return;activeScene=i;const s=currentPlan.scenes[i];renderEnvironment(s);playCharacterForScene(s);$("overlayTitle").textContent=s.title||"Scene";$("overlaySub").textContent=s.environment||"";$("stageTitle").textContent=s.title||currentPlan.title;$("storyboard").querySelectorAll(".sceneCard").forEach((c,n)=>c.classList.toggle("active",n===i));elapsed=0;}
+// Build a visible starting environment immediately instead of leaving the canvas empty.
+renderEnvironment({kind:"road",environment:"A sunny scenic road with trees and clouds",action:"Opening establishing view"});
+if(rendererError){$("status").textContent="3D preview unavailable in this browser: "+rendererError+" You can still plan a journey and use the storyboard controls.";}
 $("planBtn").addEventListener("click",async()=>{const prompt=$("prompt").value.trim();if(!prompt){$("status").textContent="Write a story idea first.";return;}const b=$("planBtn");b.disabled=true;b.textContent="Planning your world…";$("status").textContent="Breaking your idea into locations, actions, transport and shots…";try{const plan=await requestPlan(prompt);showPlan(plan);}catch(e){$("status").textContent="AI connection unavailable: "+e.message+". Showing the local journey plan instead." ;showPlan(localPlan(prompt));}finally{b.disabled=false;b.textContent="✦ Plan my world";}});
 document.querySelectorAll(".styleChoice").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".styleChoice").forEach(b=>b.classList.toggle("active",b===btn));}));
 $("characterFile").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;const url=URL.createObjectURL(file);$("status").textContent="Loading character model…";try{const gltf=await loader.loadAsync(url);const model=gltf.scene;const bounds=new THREE.Box3().setFromObject(model);const size=bounds.getSize(new THREE.Vector3());const center=bounds.getCenter(new THREE.Vector3());const fitScale=3.2/Math.max(size.y,0.001);model.scale.setScalar(fitScale);model.position.set(-center.x*fitScale,-bounds.min.y*fitScale,-2-center.z*fitScale);characterLayer.add(model);const mixer=gltf.animations.length?new THREE.AnimationMixer(model):null;importedCharacters.push({name:file.name,model,mixer,clips:gltf.animations,animations:gltf.animations.map(a=>a.name)});playCharacterForScene(currentPlan?.scenes?.[activeScene]||{});$("modelCount").textContent=importedCharacters.length+" loaded";const item=document.createElement("div");item.className="characterItem";const name=document.createElement("b");name.textContent=file.name;const detail=document.createElement("span");detail.textContent=gltf.animations.length+" animation clips";item.append(name,detail);$("characterList").append(item);$("status").textContent="3D character loaded. Model animations: "+(gltf.animations.map(a=>a.name).join(", ")||"none detected")+". Do check its licence before publishing.";URL.revokeObjectURL(url);}catch(err){$("status").textContent="Could not load this model: "+err.message;URL.revokeObjectURL(url);}e.target.value="";});
@@ -106,6 +123,6 @@ $("imageBtn").addEventListener("click",async()=>{
  catch(e){$("exportStatus").textContent="Could not generate scene image: "+e.message;}
  finally{button.disabled=false;button.textContent="✦ Generate scene image";}
 });
-$("exportBtn").addEventListener("click",()=>{try{const stream=renderer.domElement.captureStream(30);const recorder=new MediaRecorder(stream,{mimeType:"video/webm"});const chunks=[];recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};recorder.onstop=()=>{const url=URL.createObjectURL(new Blob(chunks,{type:"video/webm"}));const a=document.createElement("a");a.href=url;a.download="hasnx-ai-vid-v4-preview.webm";a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);$("exportStatus").textContent="Preview video exported. This is the current 3D stage only, not the complete multi-scene film.";};recorder.start();$("exportStatus").textContent="Recording preview for 8 seconds…";setTimeout(()=>recorder.stop(),8000);}catch(e){$("exportStatus").textContent="Video export is not supported in this browser: "+e.message;}});
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);if(isPlaying&&currentPlan){elapsed+=dt;if(elapsed>(currentPlan.scenes[activeScene]?.seconds||6)){elapsed=0;const next=activeScene+1;if(next<currentPlan.scenes.length)selectScene(next);else{isPlaying=false;}}}for(const c of importedCharacters)c.mixer?.update(dt);renderer.render(scene,camera);}
+$("exportBtn").addEventListener("click",()=>{try{if(!renderer)throw new Error("3D rendering is unavailable in this browser.");const stream=renderer.domElement.captureStream(30);const recorder=new MediaRecorder(stream,{mimeType:"video/webm"});const chunks=[];recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};recorder.onstop=()=>{const url=URL.createObjectURL(new Blob(chunks,{type:"video/webm"}));const a=document.createElement("a");a.href=url;a.download="hasnx-ai-vid-v4-preview.webm";a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);$("exportStatus").textContent="Preview video exported. This is the current 3D stage only, not the complete multi-scene film.";};recorder.start();$("exportStatus").textContent="Recording preview for 8 seconds…";setTimeout(()=>recorder.stop(),8000);}catch(e){$("exportStatus").textContent="Video export is not supported in this browser: "+e.message;}});
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);if(isPlaying&&currentPlan){elapsed+=dt;if(elapsed>(currentPlan.scenes[activeScene]?.seconds||6)){elapsed=0;const next=activeScene+1;if(next<currentPlan.scenes.length)selectScene(next);else{isPlaying=false;}}}for(const c of importedCharacters)c.mixer?.update(dt);if(renderer)renderer.render(scene,camera);}
 animate();
