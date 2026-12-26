@@ -30,7 +30,72 @@ const characterLayer = new THREE.Group(); scene.add(characterLayer);
 const clock = new THREE.Clock();
 const loader = new GLTFLoader();
 let currentPlan = null, activeScene = 0, isPlaying = false, elapsed = 0, lastFrame = 0;
-const importedCharacters = [];
+const importedCharacters = [];\n
+const autoCastLayer = new THREE.Group(); characterLayer.add(autoCastLayer);
+const autoCharacters = [];
+function clearAutoCast(){while(autoCastLayer.children.length){const o=autoCastLayer.children.pop();o.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.material&&!Array.isArray(n.material))n.material.dispose();});}autoCharacters.length=0;}
+function makePart(parent,geo,material,pos,scale){const m=new THREE.Mesh(geo,material);m.position.set(...pos);if(scale)m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
+function buildAutoCharacter(c,index){
+ const a=c.appearance||{}, root=new THREE.Group();
+ const skin=mat(a.skinTone||["#e6b994","#c98e69","#f0c6a0"][index%3],.72);
+ const outfit=mat(a.outfitColor||["#d84c43","#4b86c6","#8b65b5","#d69a38"][index%4],.78);
+ const pants=mat(a.pantsColor||"#34445f",.82), hair=mat(a.hairColor||"#3b2923",.86);
+ const shoes=mat("#242b35",.65), white=mat("#fff5e9",.35), iris=mat(a.eyeColor||"#4d7890",.35), dark=mat("#28242a",.4);
+ // Smooth, proportioned stylised human silhouette; all parts are actual 3D meshes.
+ makePart(root,new THREE.SphereGeometry(.48,24,20),skin,[0,2.72,0],[.82,1.05,.72]);
+ makePart(root,new THREE.SphereGeometry(.53,24,20),outfit,[0,1.72,0],[.83,1.05,.48]);
+ makePart(root,new THREE.SphereGeometry(.28,20,16),outfit,[-.67,2.12,0],[.55,1.45,.55]).rotation.z=-.22;
+ makePart(root,new THREE.SphereGeometry(.28,20,16),outfit,[.67,2.12,0],[.55,1.45,.55]).rotation.z=.22;
+ makePart(root,new THREE.SphereGeometry(.17,18,14),skin,[-.82,1.18,0],[.9,1.25,.9]);
+ makePart(root,new THREE.SphereGeometry(.17,18,14),skin,[.82,1.18,0],[.9,1.25,.9]);
+ for(const side of [-1,1]){
+  makePart(root,new THREE.CapsuleGeometry(.17,.78,5,10),pants,[side*.25,.68,0],[1,1,1]);
+  makePart(root,new THREE.SphereGeometry(.19,16,12),shoes,[side*.27,.13,.12],[1.25,.55,1.7]);
+ }
+ // Face details, ears, eyes, brows and a shaped hairstyle.
+ makePart(root,new THREE.SphereGeometry(.13,16,12),skin,[-.43,2.75,0],[.55,1, .65]);
+ makePart(root,new THREE.SphereGeometry(.13,16,12),skin,[.43,2.75,0],[.55,1,.65]);
+ for(const side of [-1,1]){
+  makePart(root,new THREE.SphereGeometry(.095,16,12),white,[side*.19,2.79,.58],[.82,1.12,.42]);
+  makePart(root,new THREE.SphereGeometry(.052,14,12),iris,[side*.19,2.79,.625],[.9,1.05,.5]);
+  makePart(root,new THREE.SphereGeometry(.026,12,10),dark,[side*.19,2.79,.65],[1,1,1]);
+  makePart(root,new THREE.SphereGeometry(.105,14,8),hair,[side*.19,2.96,.55],[1.15,.32,.5]);
+ }
+ makePart(root,new THREE.SphereGeometry(.48,24,18),hair,[0,3.12,-.02],[1.02,.48,.82]);
+ const hairType=String(a.hair||"").toLowerCase();
+ if(/long|curly|bun|ponytail/.test(hairType)){
+  makePart(root,new THREE.SphereGeometry(.27,18,14),hair,[0,2.72,-.39],[1.1,1.65,.72]);
+  if(/bun|ponytail/.test(hairType))makePart(root,new THREE.SphereGeometry(.2,16,12),hair,[.3,3.32,-.42],[1,1,1]);
+  for(let k=0;k<5;k++)makePart(root,new THREE.SphereGeometry(.13,12,10),hair,[-.35+k*.17,3.36+(k%2)*.05,.18],[1,1,1]);
+ } else {
+  for(let k=0;k<4;k++)makePart(root,new THREE.SphereGeometry(.15,12,10),hair,[-.3+k*.2,3.34+(k%2)*.08,.18],[1,1,1]);
+ }
+ // Small nose and smile curve approximation.
+ makePart(root,new THREE.SphereGeometry(.07,12,10),skin,[0,2.65,.68],[.75,.8,.7]);
+ const smile=makePart(root,new THREE.TorusGeometry(.105,.018,6,18,Math.PI),dark,[0,2.51,.66],[1,.48,1]);smile.rotation.z=Math.PI;
+ root.position.set((index-(autoCharacters.length-1)/2)*2.15,0,2.3);
+ root.userData.phase=index*.9;root.userData.baseX=root.position.x;
+ root.userData.name=c.name||("Character "+(index+1));
+ return root;
+}
+function renderAutoCast(plan,sceneData){
+ clearAutoCast();
+ const cast=Array.isArray(plan?.characters)?plan.characters:[];
+ const participants=Array.isArray(sceneData?.participants)?sceneData.participants:[];
+ const visible=cast.filter(c=>!participants.length||participants.some(n=>String(n).toLowerCase()===String(c.name).toLowerCase()));
+ const list=visible.length?visible:cast;
+ list.slice(0,6).forEach((c,i)=>{const model=buildAutoCharacter(c,i);autoCastLayer.add(model);autoCharacters.push(model);});
+ const names=list.slice(0,6).map(c=>c.name).join(", ");
+ $("modelCount").textContent=list.length+" in scene";
+ $("characterList").innerHTML="";
+ if(!cast.length){$("characterList").textContent="No cast data was returned. Try naming characters in your prompt.";}
+ else cast.forEach(c=>{const item=document.createElement("div");item.className="characterItem";const name=document.createElement("b");name.textContent=c.name;const detail=document.createElement("span");detail.textContent=(c.role||"Story character")+" · "+(c.appearance?.hair||"custom hair")+" · "+(c.appearance?.outfit||c.appearance?.outfitStyle||"custom outfit");item.append(name,detail);$("characterList").append(item);});
+ $("status").textContent=cast.length+" original character(s) created from your prompt: "+names+". Automatic 3D preview cast; no model upload required.";
+}
+function animateAutoCast(dt){
+ autoCharacters.forEach((c,i)=>{const moving=/walk|run|explor|approach|travel/i.test(String(currentPlan?.scenes?.[activeScene]?.action||""));const t=clock.elapsedTime+c.userData.phase;c.position.x=c.userData.baseX+(isPlaying&&moving?Math.sin(t*2)*.13:0);c.position.y=isPlaying&&moving?Math.abs(Math.sin(t*3))*.035:0;c.rotation.y=isPlaying&&moving?Math.sin(t*1.3)*.08:0;});
+}
+
 const mats = {};
 function mat(color, roughness=.85, metalness=0){const key=color+roughness+metalness;if(!mats[key])mats[key]=new THREE.MeshStandardMaterial({color,roughness,metalness});return mats[key];}
 function mesh(geo, material, parent=world, x=0,y=0,z=0){const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=false;m.receiveShadow=true;parent.add(m);return m;}
@@ -92,7 +157,7 @@ async function requestImage(sceneData){
  const data=await response.json();if(!data.image)throw new Error("No image returned by the image model.");return data.image;
 }
 async function requestPlan(prompt){const endpoint=apiBase();if(endpoint){const response=await fetch(endpoint.replace(/\/$/,"")+"/api/v4/plan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt,language:$("language").value,format:$("format").value,style:document.querySelector(".styleChoice.active")?.dataset.style||"feature3d"})});if(!response.ok)throw new Error("AI planner returned "+response.status);return await response.json();}return localPlan(prompt);}
-function showPlan(plan){currentPlan=plan;activeScene=0;isPlaying=false;const scenes=plan.scenes||[];$("stageTitle").textContent=plan.title||"Your planned journey";$("sceneCount").textContent=scenes.length+" scenes";$("overlayTitle").textContent=scenes[0]?.title||"Journey ready";$("overlaySub").textContent=scenes[0]?.environment||"";$("stageHint").textContent="Select a storyboard card to preview each location.";renderEnvironment(scenes[0]||{});playCharacterForScene(scenes[0]||{});$("storyboard").innerHTML="";scenes.forEach((s,i)=>{const card=document.createElement("button");card.className="sceneCard"+(i===0?" active":"");card.type="button";card.innerHTML='<span class="sceneNum">SCENE '+String(i+1).padStart(2,"0")+'</span><b></b><p></p><small></small>';card.querySelector("b").textContent=s.title||"Scene "+(i+1);card.querySelector("p").textContent=s.action||s.text||"";card.querySelector("small").textContent="⌖ "+(s.environment||"Location")+(s.seconds?" · "+s.seconds+" sec":"");card.addEventListener("click",()=>selectScene(i));$("storyboard").append(card);});const p=$("productionPlan");p.innerHTML="";const intro=document.createElement("p");intro.textContent="The director has split your prompt into "+scenes.length+" connected scenes. Each scene has a location, action and camera direction.";p.append(intro);const ul=document.createElement("ul");(plan.assets||[]).forEach(a=>{const li=document.createElement("li");li.textContent=a;ul.append(li);});p.append(ul);$("status").textContent="Journey plan created. Import a rigged character model to place your cast in the 3D world.";}
+function showPlan(plan){currentPlan=plan;activeScene=0;isPlaying=false;const scenes=plan.scenes||[];$("stageTitle").textContent=plan.title||"Your planned journey";$("sceneCount").textContent=scenes.length+" scenes";$("overlayTitle").textContent=scenes[0]?.title||"Journey ready";$("overlaySub").textContent=scenes[0]?.environment||"";$("stageHint").textContent="Select a storyboard card to preview each location.";renderEnvironment(scenes[0]||{});renderAutoCast(plan,scenes[0]||{});playCharacterForScene(scenes[0]||{});$("storyboard").innerHTML="";scenes.forEach((s,i)=>{const card=document.createElement("button");card.className="sceneCard"+(i===0?" active":"");card.type="button";card.innerHTML='<span class="sceneNum">SCENE '+String(i+1).padStart(2,"0")+'</span><b></b><p></p><small></small>';card.querySelector("b").textContent=s.title||"Scene "+(i+1);card.querySelector("p").textContent=s.action||s.text||"";card.querySelector("small").textContent="⌖ "+(s.environment||"Location")+(s.seconds?" · "+s.seconds+" sec":"");card.addEventListener("click",()=>selectScene(i));$("storyboard").append(card);});const p=$("productionPlan");p.innerHTML="";const intro=document.createElement("p");intro.textContent="The director has split your prompt into "+scenes.length+" connected scenes. Each scene has a location, action and camera direction.";p.append(intro);const ul=document.createElement("ul");(plan.assets||[]).forEach(a=>{const li=document.createElement("li");li.textContent=a;ul.append(li);});p.append(ul);$("status").textContent="Journey plan created with an automatic character cast.";}
 function playCharacterForScene(sceneData){
  const action=String(sceneData.action||"").toLowerCase();
  let wanted=/run|sprint/.test(action)?"run":/walk|explor|approach/.test(action)?"walk":/jump/.test(action)?"jump":/sit|board|passenger|drive/.test(action)?"sit":/wave|greet/.test(action)?"wave":"idle";
@@ -104,13 +169,12 @@ function playCharacterForScene(sceneData){
   c.mixer.clipAction(clip).reset().play();
  }
 }
-function selectScene(i){if(!currentPlan)return;activeScene=i;const s=currentPlan.scenes[i];renderEnvironment(s);playCharacterForScene(s);$("overlayTitle").textContent=s.title||"Scene";$("overlaySub").textContent=s.environment||"";$("stageTitle").textContent=s.title||currentPlan.title;$("storyboard").querySelectorAll(".sceneCard").forEach((c,n)=>c.classList.toggle("active",n===i));elapsed=0;}
+function selectScene(i){if(!currentPlan)return;activeScene=i;const s=currentPlan.scenes[i];renderEnvironment(s);renderAutoCast(currentPlan,s);playCharacterForScene(s);$("overlayTitle").textContent=s.title||"Scene";$("overlaySub").textContent=s.environment||"";$("stageTitle").textContent=s.title||currentPlan.title;$("storyboard").querySelectorAll(".sceneCard").forEach((c,n)=>c.classList.toggle("active",n===i));elapsed=0;}
 // Build a visible starting environment immediately instead of leaving the canvas empty.
 renderEnvironment({kind:"road",environment:"A sunny scenic road with trees and clouds",action:"Opening establishing view"});
 if(rendererError){$("status").textContent="3D preview unavailable in this browser: "+rendererError+" You can still plan a journey and use the storyboard controls.";}
 $("planBtn").addEventListener("click",async()=>{const prompt=$("prompt").value.trim();if(!prompt){$("status").textContent="Write a story idea first.";return;}const b=$("planBtn");b.disabled=true;b.textContent="Planning your world…";$("status").textContent="Breaking your idea into locations, actions, transport and shots…";try{const plan=await requestPlan(prompt);showPlan(plan);}catch(e){$("status").textContent="AI connection unavailable: "+e.message+". Showing the local journey plan instead." ;showPlan(localPlan(prompt));}finally{b.disabled=false;b.textContent="✦ Plan my world";}});
 document.querySelectorAll(".styleChoice").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".styleChoice").forEach(b=>b.classList.toggle("active",b===btn));}));
-$("characterFile").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;const url=URL.createObjectURL(file);$("status").textContent="Loading character model…";try{const gltf=await loader.loadAsync(url);const model=gltf.scene;const bounds=new THREE.Box3().setFromObject(model);const size=bounds.getSize(new THREE.Vector3());const center=bounds.getCenter(new THREE.Vector3());const fitScale=3.2/Math.max(size.y,0.001);model.scale.setScalar(fitScale);model.position.set(-center.x*fitScale,-bounds.min.y*fitScale,-2-center.z*fitScale);characterLayer.add(model);const mixer=gltf.animations.length?new THREE.AnimationMixer(model):null;importedCharacters.push({name:file.name,model,mixer,clips:gltf.animations,animations:gltf.animations.map(a=>a.name)});playCharacterForScene(currentPlan?.scenes?.[activeScene]||{});$("modelCount").textContent=importedCharacters.length+" loaded";const item=document.createElement("div");item.className="characterItem";const name=document.createElement("b");name.textContent=file.name;const detail=document.createElement("span");detail.textContent=gltf.animations.length+" animation clips";item.append(name,detail);$("characterList").append(item);$("status").textContent="3D character loaded. Model animations: "+(gltf.animations.map(a=>a.name).join(", ")||"none detected")+". Do check its licence before publishing.";URL.revokeObjectURL(url);}catch(err){$("status").textContent="Could not load this model: "+err.message;URL.revokeObjectURL(url);}e.target.value="";});
 $("playBtn").addEventListener("click",()=>{if(!currentPlan){$("status").textContent="Plan a journey first.";return;}isPlaying=true;for(const c of importedCharacters)if(c.mixer)c.mixer.timeScale=1;playCharacterForScene(currentPlan.scenes[activeScene]||{});lastFrame=clock.elapsedTime;});
 $("pauseBtn").addEventListener("click",()=>{isPlaying=false;for(const c of importedCharacters)if(c.mixer)c.mixer.timeScale=0;});
 $("resetBtn").addEventListener("click",()=>{isPlaying=false;selectScene(0);});
@@ -124,5 +188,5 @@ $("imageBtn").addEventListener("click",async()=>{
  finally{button.disabled=false;button.textContent="✦ Generate scene image";}
 });
 $("exportBtn").addEventListener("click",()=>{try{if(!renderer)throw new Error("3D rendering is unavailable in this browser.");const stream=renderer.domElement.captureStream(30);const recorder=new MediaRecorder(stream,{mimeType:"video/webm"});const chunks=[];recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};recorder.onstop=()=>{const url=URL.createObjectURL(new Blob(chunks,{type:"video/webm"}));const a=document.createElement("a");a.href=url;a.download="hasnx-ai-vid-v4-preview.webm";a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);$("exportStatus").textContent="Preview video exported. This is the current 3D stage only, not the complete multi-scene film.";};recorder.start();$("exportStatus").textContent="Recording preview for 8 seconds…";setTimeout(()=>recorder.stop(),8000);}catch(e){$("exportStatus").textContent="Video export is not supported in this browser: "+e.message;}});
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);if(isPlaying&&currentPlan){elapsed+=dt;if(elapsed>(currentPlan.scenes[activeScene]?.seconds||6)){elapsed=0;const next=activeScene+1;if(next<currentPlan.scenes.length)selectScene(next);else{isPlaying=false;}}}for(const c of importedCharacters)c.mixer?.update(dt);if(renderer)renderer.render(scene,camera);}
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);if(isPlaying&&currentPlan){elapsed+=dt;if(elapsed>(currentPlan.scenes[activeScene]?.seconds||6)){elapsed=0;const next=activeScene+1;if(next<currentPlan.scenes.length)selectScene(next);else{isPlaying=false;}}}for(const c of importedCharacters)c.mixer?.update(dt);animateAutoCast(dt);if(renderer)renderer.render(scene,camera);}
 animate();
