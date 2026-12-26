@@ -894,11 +894,11 @@ $("plan").onclick=async()=>{
  const prompt=$("prompt").value.trim();if(!prompt){$("planstatus").textContent="Please describe your cartoon idea first.";return}
  $("plan").disabled=true;$("plan").textContent="Creating story…";$("planstatus").textContent="Connecting to Hasnx AI story director…";
  try{
-  const response=await fetch(STORY_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt,language:$("language").value,sceneCount:Number($("sceneCount").value)||4,style:"high-detail 3D animated cartoon with cinematic realistic environments"})});
+  const response=await fetch(STORY_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:prompt+(cast.some(c=>c.modelUrl)?"\nIMPORTANT: Include these exact named imported 3D cast members as characters in the story: "+cast.filter(c=>c.modelUrl).map(c=>c.name).join(", ")+". Preserve their names exactly.":"") ,language:$("language").value,sceneCount:Number($("sceneCount").value)||4,style:"high-detail cinematic 3D animated cartoon"})});
   const data=await response.json();if(!response.ok)throw new Error(data.error||"Story service unavailable");
   if(!data.story||!Array.isArray(data.characters)||data.characters.length<2||!Array.isArray(data.scenes)||data.scenes.length<6)throw new Error("The story director returned an incomplete film plan. Please generate again.");
   generatedScenes=data.scenes;generatedStoryText=data.story||"";
-  if(Array.isArray(data.characters)&&data.characters.length){cast=data.characters.map(c=>({...c,description:c.personality,color:c.appearance?.outfitColor}));renderCast();}
+  if(Array.isArray(data.characters)&&data.characters.length){const imported=cast.filter(c=>c.modelUrl);const generated=data.characters.map(c=>({...c,description:c.personality,color:c.appearance?.outfitColor}));const generatedNames=new Set(generated.map(c=>String(c.name).toLowerCase()));cast=[...generated,...imported.filter(c=>!generatedNames.has(String(c.name).toLowerCase()))];renderCast();}
   makeMarket(prompt);
   $("narrationText").value=data.story;
   $("storyboard").replaceChildren();
